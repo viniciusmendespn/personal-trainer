@@ -179,6 +179,15 @@ Toda proposta de acesso ao DynamoDB deve seguir estes princípios **sem exceçã
 - **Paginação**: sempre tratar `LastEvaluatedKey` em Queries que possam retornar múltiplas páginas; nunca assumir resultado completo numa chamada só.
 
 ## Estado atual
+**Entrar com Google no ar (2026-12-04)** — `docs/especificacoes/LOGIN_GOOGLE.md`. Cognito federado
+em `auth.coachpilot.com.br`, projeto Google Cloud **CoachPilot** (`coachpilot-br`, conta
+`viniciusmendespn@gmail.com`; marca verificada e publicada, app em produção). Par no cofre
+`backend/.env.local` (`GOOGLE_CLIENT_ID/SECRET`, lido pelo `deploy.ps1`); o frontend lê
+`VITE_COGNITO_DOMAIN` do `frontend/.env.local` — sem ele o botão some. ⚠️ O trigger `PreSignUp`
+(`app/jobs/cognito_pre_cadastro.py`) **liga o Google à conta de e-mail existente** (mesmo `sub`) e
+**apaga conta não confirmada** com o mesmo e-mail (pre-account takeover). Botão só no portal;
+loja e divulgador seguem por senha. `teste_login_google.py` é offline — nunca contra o pool.
+
 **Produto completo em produção** (coachpilot.com.br), em fase de aquisição dos primeiros clientes
 pagantes. Módulos no ar: portal do personal, app do aluno (PWA), loja/marketplace de pacotes
 (.cpkg), painel do divulgador, financeiro PIX (Mercado Pago), gamificação, push notifications,
