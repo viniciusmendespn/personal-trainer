@@ -2,6 +2,7 @@ import { alunoClient } from './alunoClient'
 import type { BlocoTreino, Exercicio, ExercicioSubstituto, Treino } from '../types'
 import type { Evolucao, ExercicioEvolucao, PrCorrigido, PrItem, Resumo } from './evolucao'
 import type { FeedItem, MidiaExercicio, Relato, SessaoDoDia } from './treinos'
+import type { PerguntaAnamnese } from './anamnese'
 import { prepareMediaForUpload, MEDIA_CACHE_CONTROL } from '../utils/media'
 
 export interface SessaoAtiva {
@@ -205,7 +206,20 @@ export interface ProximoTreino {
   nome?: string
 }
 
+export interface FichaSaude {
+  pendente: boolean
+  mensagem_boas_vindas: string
+  perguntas: PerguntaAnamnese[]
+  respostas: Record<string, unknown>
+  pedir_email: boolean
+  pedir_nascimento: boolean
+}
+
 export const alunoApi = {
+  // Ficha de saúde (anamnese) respondida no app — último passo do funil de captação.
+  ficha: () => alunoClient.get<FichaSaude>('/v1/aluno/ficha').then((r) => r.data),
+  responderFicha: (body: { respostas: Record<string, unknown>; email?: string; data_nascimento?: string }) =>
+    alunoClient.put('/v1/aluno/ficha', body).then((r) => r.data),
   me: () => alunoClient.get<{ nome?: string; descricao?: string; foto_url?: string; foto_s3_key?: string }>('/v1/aluno/me').then((r) => r.data),
   updateMe: (body: { nome?: string; descricao?: string; foto_s3_key?: string }) =>
     alunoClient.put('/v1/aluno/me', body).then((r) => r.data),

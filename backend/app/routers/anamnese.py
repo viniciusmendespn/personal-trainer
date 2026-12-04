@@ -1,4 +1,9 @@
-"""Anamnese / ficha de saúde — template configurável pelo personal e auto-cadastro do aluno."""
+"""Anamnese / ficha de saúde — template configurável pelo personal.
+
+O aluno responde a ficha dentro do app (GET/PUT /v1/aluno/ficha, ficha_service), depois de
+virar aluno pela captação. O antigo auto-cadastro público (/cadastro?token=) não emite mais
+links (2026-12-04); os endpoints públicos abaixo só atendem tokens já distribuídos, que
+expiram em 30 dias — remover a partir de 2027-01-04."""
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
@@ -34,13 +39,6 @@ def save_template(body: AnamneseTemplate, personal_id: str = Depends(get_current
     return data
 
 
-@router.post("/v1/anamnese/cadastro-link")
-def gerar_cadastro_link(personal_id: str = Depends(get_current_personal_id)):
-    """Gera o magic link de auto-cadastro para compartilhar com novos alunos."""
-    link = aluno_auth.cadastro_link(personal_id)
-    return {"url": link}
-
-
 # ── Portal: ver/editar anamnese de um aluno ───────────────────────────────────
 
 @router.get("/v1/alunos/{aluno_id}/anamnese")
@@ -59,7 +57,7 @@ def update_anamnese_aluno(aluno_id: str, body: AnamneseResposta,
     return data
 
 
-# ── Público: auto-cadastro do aluno ──────────────────────────────────────────
+# ── Público: auto-cadastro do aluno (LEGADO — só tokens já emitidos) ─────────
 
 class CadastroBody(BaseModel):
     nome: str

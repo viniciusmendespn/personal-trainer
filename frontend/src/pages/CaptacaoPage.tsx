@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { UserPlus, MessageCircle, UserCheck, X, Tag } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { UserPlus, MessageCircle, UserCheck, X, Tag, Send } from 'lucide-react'
 import { useLeads, useSetLeadStatus, useConverterLead } from '../hooks/useLeads'
 import type { Lead, LeadStatus } from '../api/leads'
-import { Card, Spinner, Button, Badge, EmptyState, useToast, useConfirm } from '../components/ui'
+import { personalApi } from '../api/personal'
+import { alunosApi } from '../api/alunos'
+import { anamneseApi } from '../api/anamnese'
+import { Card, Spinner, Button, Badge, EmptyState, Modal, useToast, useConfirm } from '../components/ui'
+import { LinkCaptacaoCard } from './PersonalProfilePage'
+import { abrirWhatsApp, mensagemConviteApp } from '../utils/conviteAluno'
 
 const STATUS_LABEL: Record<LeadStatus, string> = {
   NOVO: 'Novo',
@@ -18,6 +24,16 @@ const STATUS_TONE: Record<LeadStatus, 'success' | 'warning' | 'info' | 'neutral'
   PERDIDO: 'neutral',
 }
 const ABAS: LeadStatus[] = ['NOVO', 'EM_CONTATO', 'CONVERTIDO', 'PERDIDO']
+
+// O funil inteiro, numa linha: cada etapa pede só o que ainda não se sabe.
+const ETAPAS = [
+  { n: 1, titulo: 'Contato', texto: 'Pessoa deixa nome e WhatsApp no seu link' },
+  { n: 2, titulo: 'Conversa', texto: 'Você chama no WhatsApp e fecha o plano' },
+  { n: 3, titulo: 'Converter', texto: 'Vira aluno com os dados do contato' },
+  { n: 4, titulo: 'Ficha', texto: 'Aluno abre o app e responde a ficha de saúde' },
+]
+
+interface Convertido { aluno_id: string; nome: string; telefone: string; ja_existia: boolean }
 
 function tempoRelativo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
@@ -38,6 +54,14 @@ export function CaptacaoPage() {
   const { show } = useToast()
   const confirm = useConfirm()
   const navigate = useNavigate()
+  const [convertido, setConvertido] = useState<Convertido | null>(null)
+  const { data: profile } = useQuery({ queryKey: ['personal-profile'], queryFn: personalApi.getProfile })
+
+  // Chamar no WhatsApp já é "entrar em contato": move o lead sozinho, sem clique extra.
+  function falarNoWhatsApp(lead: Lead) {
+    window.open(`https://wa.me/${lead.telefone}`, '_blank', 'noopener')
+    if (lead.status === 'NOVO') setStatus.mutate({ ref: lead.ref, status: 'EM_CONTATO' })
+  }
 
   const leads = data?.items ?? []
   const porStatus = data?.por_status ?? {}
@@ -47,14 +71,13 @@ export function CaptacaoPage() {
   async function onConverter(lead: Lead) {
     const ok = await confirm({
       title: 'Converter em aluno',
-      message: `Criar o aluno "${lead.nome}" a partir deste lead? Ele passará a contar no limite do seu plano.`,
+      message: `Criar o aluno "${lead.nome}" com o nome, WhatsApp e objetivos que ele já informou? Ele passará a contar no limite do seu plano.`,
       confirmLabel: 'Converter',
     })
     if (!ok) return
     try {
       const res = await converter.mutateAsync(lead.ref)
-      show(res.ja_existia ? 'Esse telefone já era um aluno — lead marcado como convertido.' : 'Aluno criado com sucesso!', 'success')
-      if (res.aluno_id) navigate(`/alunos/${res.aluno_id}`)
+      if (res.aluno_id) setConvertido({ aluno_id: res.aluno_id, nome: lead.nome, telefone: lead.telefone, ja_existia: res.ja_existia })
     } catch (e: unknown) {
       const err = e as { response?: { data?: { detail?: { message?: string } | string } } }
       const detail = err.response?.data?.detail
@@ -70,9 +93,20 @@ export function CaptacaoPage() {
         <h2 className="font-display text-xl font-semibold">Captação</h2>
       </div>
       <p className="text-sm text-text-secondary mb-4">
-        Leads que chegaram pela sua página pública. Configure seu link em{' '}
-        <button onClick={() => navigate('/perfil')} className="text-accent-hover hover:underline">Meu Perfil</button>.
+        Um link só para trazer aluno novo. A ficha de saúde vem depois da conversa, dentro do app —
+        ninguém preenche nada duas vezes.
       </p>
+
+      <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+        {ETAPAS.map((e) => (
+          <li key={e.n} className="rounded-xl border border-border bg-surface px-3 py-2">
+            <p className="text-xs font-semibold text-text"><span className="text-energy">{e.n}.</span> {e.titulo}</p>
+            <p className="text-[11px] text-text-secondary leading-snug mt-0.5">{e.texto}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mb-4"><LinkCaptacaoCard slug={profile?.slug} /></div>
 
       {/* Resumo por fonte */}
       {Object.keys(porFonte).length > 0 && (
@@ -126,7 +160,7 @@ export function CaptacaoPage() {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Button variant="ghost" size="sm" iconOnly aria-label="Falar no WhatsApp"
-                    onClick={() => window.open(`https://wa.me/${lead.telefone}`, '_blank', 'noopener')}>
+                    onClick={() => falarNoWhatsApp(lead)}>
                     <MessageCircle size={16} />
                   </Button>
                   {lead.status !== 'CONVERTIDO' && (
@@ -159,6 +193,51 @@ export function CaptacaoPage() {
           ))}
         </div>
       )}
+
+      {convertido && (
+        <ProximoPassoModal
+          convertido={convertido}
+          onClose={() => setConvertido(null)}
+          onAbrirAluno={() => navigate(`/alunos/${convertido.aluno_id}`)}
+        />
+      )}
     </div>
+  )
+}
+
+/** Passo 4 do funil: logo depois de converter, mandar o app — a ficha de saúde está lá dentro. */
+function ProximoPassoModal({ convertido, onClose, onAbrirAluno }: {
+  convertido: Convertido
+  onClose: () => void
+  onAbrirAluno: () => void
+}) {
+  // Busca o link ao abrir o modal: window.open depois de um await vira popup bloqueado.
+  const { data: link } = useQuery({
+    queryKey: ['aluno-link', convertido.aluno_id],
+    queryFn: () => alunosApi.gerarLink(convertido.aluno_id),
+  })
+  const { data: template } = useQuery({ queryKey: ['anamnese-template'], queryFn: anamneseApi.getTemplate })
+  const comFicha = (template?.perguntas?.length ?? 0) > 0
+
+  return (
+    <Modal open onClose={onClose} title={convertido.ja_existia ? 'Já era seu aluno' : 'Aluno criado!'}>
+      <div className="space-y-4">
+        <p className="text-sm text-text-secondary">
+          {convertido.ja_existia
+            ? `${convertido.nome} já estava cadastrado com esse WhatsApp — o lead foi marcado como convertido.`
+            : `${convertido.nome} agora é seu aluno, com os dados que ele deixou no contato.`}
+          {' '}Próximo passo: mandar o app.
+          {comFicha && ' Ao abrir, ele já vê a ficha de saúde para responder — você recebe um aviso quando ele enviar.'}
+        </p>
+        <Button
+          variant="energy" className="w-full"
+          disabled={!link?.link}
+          onClick={() => link?.link && abrirWhatsApp(convertido.telefone, mensagemConviteApp(convertido.nome, link.link, comFicha))}
+        >
+          <span className="flex items-center justify-center gap-2"><Send size={16} /> Enviar app pelo WhatsApp</span>
+        </Button>
+        <Button variant="ghost" className="w-full" onClick={onAbrirAluno}>Abrir o aluno</Button>
+      </div>
+    </Modal>
   )
 }

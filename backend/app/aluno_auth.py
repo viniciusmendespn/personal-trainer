@@ -135,17 +135,8 @@ def magic_link(aluno_id: str, personal_id: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Cadastro token (link de auto-cadastro — sem aluno_id)
+# Cadastro token (LEGADO: link de auto-cadastro, não é mais emitido — ver routers/anamnese.py)
 # ---------------------------------------------------------------------------
-
-def issue_cadastro_token(personal_id: str, days: int = 30) -> str:
-    token = uuid.uuid4().hex
-    repo.put_item(
-        keys.pk_cadastro_invite(token), "META",
-        {"personal_id": personal_id, "ttl": int(time.time()) + days * 86400},
-    )
-    return token
-
 
 def verify_cadastro_token(token: str) -> dict:
     item = repo.get_item(keys.pk_cadastro_invite(token), "META")
@@ -157,6 +148,3 @@ def verify_cadastro_token(token: str) -> dict:
 def consume_cadastro_token(token: str) -> None:
     repo.delete_item(keys.pk_cadastro_invite(token), "META")
 
-
-def cadastro_link(personal_id: str) -> str:
-    return f"{settings.frontend_url}/cadastro?token={issue_cadastro_token(personal_id)}"

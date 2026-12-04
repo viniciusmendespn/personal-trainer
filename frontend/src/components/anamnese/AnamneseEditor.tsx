@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, X, Copy, ExternalLink, RotateCcw, Sparkles } from 'lucide-react'
+import { Plus, Trash2, X, ExternalLink, RotateCcw, Sparkles } from 'lucide-react'
 import { anamneseApi, type AnamneseTemplate, type PerguntaAnamnese } from '../../api/anamnese'
 import { Button, Card, Input, Spinner, useToast } from '../ui'
 
@@ -61,15 +61,6 @@ export function AnamneseEditor() {
     onError: () => show('Erro ao salvar template.', 'error'),
   })
 
-  const gerarLink = useMutation({
-    mutationFn: anamneseApi.gerarLink,
-    onSuccess: (data) => {
-      navigator.clipboard?.writeText(data.url)
-      show('Link copiado para a área de transferência!', 'success')
-    },
-    onError: () => show('Erro ao gerar link.', 'error'),
-  })
-
   function addPergunta() {
     const key = `pergunta_${Date.now()}`
     setPerguntas((ps) => [...ps, { key, label: '', type: 'TEXT', required: false }])
@@ -115,16 +106,7 @@ export function AnamneseEditor() {
   return (
     <Card variant="elevated">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-semibold text-text">Formulário de anamnese</h3>
-        <div className="flex gap-2">
-          <Button
-            variant="outline" size="sm"
-            onClick={() => gerarLink.mutate()}
-            disabled={gerarLink.isPending}
-          >
-            <span className="flex items-center gap-1"><Copy size={13} /> Copiar link de cadastro</span>
-          </Button>
-        </div>
+        <h3 className="font-semibold text-text">Ficha de saúde (anamnese)</h3>
       </div>
 
       {template?.padrao && (
@@ -132,7 +114,7 @@ export function AnamneseEditor() {
           <Sparkles size={16} className="text-accent shrink-0 mt-0.5" />
           <p>
             Este é o <strong className="text-text">modelo pronto do CoachPilot</strong> (triagem de saúde PAR-Q,
-            histórico, rotina e hábitos) e já está ativo no seu link de cadastro. Edite, remova ou
+            histórico, rotina e hábitos) e já é o que seus alunos veem no app. Edite, remova ou
             acrescente o que quiser e salve para torná-lo seu.
           </p>
         </div>
@@ -143,15 +125,14 @@ export function AnamneseEditor() {
           label="Mensagem de boas-vindas (opcional)"
           value={boasVindas}
           onChange={(e) => setBoasVindas(e.target.value)}
-          placeholder="Ex.: Bem-vindo! Preencha os dados para iniciarmos juntos."
+          placeholder="Ex.: Responda com calma — é com isso que monto o seu treino."
         />
 
         <div>
-          <p className="text-xs font-medium text-text-secondary mb-2">Dados básicos (sempre solicitados: Nome e Telefone)</p>
+          <p className="text-xs font-medium text-text-secondary mb-2">Pedir também, se o cadastro do aluno ainda não tiver</p>
           <div className="flex gap-4 flex-wrap">
             <Toggle label="E-mail" value={solEmail} onChange={setSolEmail} />
             <Toggle label="Data de nascimento" value={solNascimento} onChange={setSolNascimento} />
-            <Toggle label="Objetivo" value={solObjetivo} onChange={setSolObjetivo} />
           </div>
         </div>
 
@@ -243,7 +224,7 @@ export function AnamneseEditor() {
 
       <div className="mt-4 pt-4 border-t border-border">
         <p className="text-xs text-text-secondary flex items-center gap-1">
-          <ExternalLink size={12} /> O link de cadastro abre uma página pública onde o aluno preenche seus dados e acessa o app automaticamente.
+          <ExternalLink size={12} /> O aluno responde a ficha dentro do app, na primeira vez que abrir — depois de virar aluno pela Captação ou pelo cadastro manual. Nome, WhatsApp e objetivo não são perguntados de novo; e-mail e nascimento só se ainda faltarem.
         </p>
       </div>
     </Card>

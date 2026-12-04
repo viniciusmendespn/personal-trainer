@@ -213,7 +213,7 @@ function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }
   )
 }
 
-function LinkCaptacaoCard({ slug }: { slug?: string }) {
+export function LinkCaptacaoCard({ slug }: { slug?: string }) {
   const qc = useQueryClient()
   const { show } = useToast()
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://coachpilot.com.br'

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
-import { Plus, ChevronRight, Search, Users, Bot, Settings, Copy, Clock, Upload, AlertTriangle } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Plus, ChevronRight, Search, Users, Bot, Copy, Clock, Upload, AlertTriangle } from 'lucide-react'
 import { useAlunosPaginated, useCreateAluno, useUpdateAluno } from '../hooks/useAlunos'
 import { normalizeText } from '../utils/normalizeText'
 import { usePlanoStatus } from '../hooks/usePlano'
@@ -10,7 +10,7 @@ import { PhoneInput } from '../components/PhoneInput'
 import { ImportarAlunosModal } from '../components/ImportarAlunosModal'
 import { ConectarIaBanner } from '../components/ConectarIaBanner'
 import { PendenciaBadge } from '../components/aluno/PendenciasTab'
-import { anamneseApi } from '../api/anamnese'
+import { personalApi } from '../api/personal'
 import { tempoRelativo } from '../utils/datetime'
 import type { AlunoExistenteConflict, PlanoLimitConflict } from '../types'
 
@@ -19,14 +19,13 @@ export function AlunosPage() {
   const { data: alunos, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useAlunosPaginated()
   const create = useCreateAluno()
   const { show } = useToast()
-  const gerarLink = useMutation({
-    mutationFn: anamneseApi.gerarLink,
-    onSuccess: (data) => {
-      navigator.clipboard?.writeText(data.url)
-      show('Link copiado para a área de transferência!', 'success')
-    },
-    onError: () => show('Erro ao gerar link.', 'error'),
-  })
+  // Aluno novo entra por UM link: o de captação (/@slug). A ficha de saúde vem depois, no app.
+  const { data: perfil } = useQuery({ queryKey: ['personal-profile'], queryFn: personalApi.getProfile })
+  function copiarLinkCaptacao() {
+    if (!perfil?.slug) { navigate('/captacao'); return }
+    navigator.clipboard?.writeText(`${window.location.origin}/@${perfil.slug}`)
+    show('Link de captação copiado!', 'success')
+  }
   const [open, setOpen] = useState(false)
   const [showImport, setShowImport] = useState(false)
   const [query, setQuery] = useState('')
@@ -104,13 +103,9 @@ export function AlunosPage() {
       <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
         <h2 className="font-display text-xl font-semibold">Alunos</h2>
         <div className="flex items-center gap-2 flex-wrap">
-          <Link to="/config?tab=anamnese">
-            <Button variant="outline" size="sm">
-              <span className="flex items-center gap-1"><Settings size={14} /> Configurar auto-cadastro</span>
-            </Button>
-          </Link>
-          <Button variant="outline" size="sm" onClick={() => gerarLink.mutate()} disabled={gerarLink.isPending}>
-            <span className="flex items-center gap-1"><Copy size={14} /> Copiar link</span>
+          <Button variant="outline" size="sm" onClick={copiarLinkCaptacao}
+            title="Link para novos alunos deixarem o contato — a ficha de saúde vem depois, no app">
+            <span className="flex items-center gap-1"><Copy size={14} /> {perfil && !perfil.slug ? 'Criar link de captação' : 'Link de captação'}</span>
           </Button>
           <Button variant="outline" size="sm" onClick={() => setShowImport(true)}>
             <span className="flex items-center gap-1"><Upload size={14} /> Importar</span>

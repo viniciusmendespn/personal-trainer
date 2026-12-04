@@ -15,6 +15,7 @@ import { AlunoTreinoDoDiaModal } from '../components/historico/TreinoDoDiaModal'
 import { RecordesList } from '../components/evolucao/RecordesList'
 import { VolumeGruposChart, LegendaGrafico } from '../components/evolucao/VolumeGruposChart'
 import { alunoClient } from '../api/alunoClient'
+import { FichaSaudeBanner } from '../components/aluno/FichaSaude'
 import { FeedGlobalTab } from '../components/feed/FeedGlobalTab'
 import { PontosWidget } from '../components/gamificacao/PontosWidget'
 import { RankingList } from '../components/gamificacao/RankingList'
@@ -545,6 +546,7 @@ export function AlunoApp() {
           <button onClick={dismissIosHint} aria-label="Dispensar" className="p-1 text-text-muted hover:text-text shrink-0"><X size={14} /></button>
         </div>
       )}
+      <FichaSaudeBanner />
       {helpOpen && <HelpModal onClose={() => setHelpOpen(false)} />}
       {tab === 'historico' ? (
         <main className="px-4 flex-1"><HistoricoTab /></main>

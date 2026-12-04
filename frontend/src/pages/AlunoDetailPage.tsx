@@ -6,6 +6,7 @@ import { useAluno, useAlunos, useUpdateAluno, useDeleteAluno } from '../hooks/us
 import { alunosApi } from '../api/alunos'
 import { wapiApi } from '../api/wapi'
 import { anamneseApi } from '../api/anamnese'
+import { abrirWhatsApp, mensagemConviteApp } from '../utils/conviteAluno'
 import {
   useTreinos, useCreateTreino, useUpdateTreino, useDeleteTreino,
   useExercicios, useCreateExercicio, useUpdateExercicio, useDeleteExercicio, useMidiaExercicio,
@@ -448,7 +449,7 @@ export function AlunoDetailPage() {
             </div>
           )}
         </Card>
-        <QuestionarioSaudeCard alunoId={alunoId} />
+        <QuestionarioSaudeCard alunoId={alunoId} nome={aluno?.nome ?? ''} telefone={aluno?.telefone} link={linkData?.link} />
         <NotasTimeline alunoId={alunoId} />
         </div>
       )}
@@ -659,7 +660,12 @@ function TreinosLista({ alunoId, treinos }: { alunoId: string; treinos: Treino[]
   )
 }
 
-function QuestionarioSaudeCard({ alunoId }: { alunoId: string }) {
+function QuestionarioSaudeCard({ alunoId, nome, telefone, link }: {
+  alunoId: string
+  nome: string
+  telefone?: string
+  link?: string
+}) {
   const { data: template, isLoading: loadingTemplate } = useQuery({
     queryKey: ['anamnese-template'],
     queryFn: anamneseApi.getTemplate,
@@ -696,7 +702,15 @@ function QuestionarioSaudeCard({ alunoId }: { alunoId: string }) {
     return (
       <Card variant="elevated">
         {header}
-        <p className="text-xs text-text-muted">Aluno ainda não respondeu o questionário.</p>
+        <p className="text-xs text-text-muted mb-3">
+          Ainda não respondida. A ficha aparece para o aluno assim que ele abre o app — você recebe um aviso quando ele enviar.
+        </p>
+        <Button
+          variant="outline" size="sm" disabled={!link}
+          onClick={() => link && abrirWhatsApp(telefone, mensagemConviteApp(nome, link, true))}
+        >
+          <span className="flex items-center gap-1"><Send size={14} /> Pedir pelo WhatsApp</span>
+        </Button>
       </Card>
     )
   }

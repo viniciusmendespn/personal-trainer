@@ -64,6 +64,9 @@ def _disparar_push_personal(personal_id: str, titulo: str, mensagem: str, tipo: 
         # para o personal conferir a mudança que a LLM aplicou.
         if tipo == "MCP_ESCRITA" and aluno_id:
             url = f"/alunos/{aluno_id}?tab=treinos"
+        # Ficha de saúde respondida no app: o perfil do aluno é onde ela aparece.
+        if tipo == "FICHA_RESPONDIDA" and aluno_id:
+            url = f"/alunos/{aluno_id}"
         push_service.send_push_personal(personal_id, titulo, mensagem, url=url, tag=tipo)
     except Exception as exc:
         logger.warning("[notif] push falhou para personal %s: %s", personal_id, exc)

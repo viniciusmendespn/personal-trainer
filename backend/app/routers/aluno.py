@@ -15,7 +15,7 @@ from app.models.sessao import FinishBody
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
 from app.models.postagem import MidiaRef, PostagemCreate, PostagemTipo
-from app.services import agent_service, alerta_service, anotif_service, badge_service, conhecimento_service, correcao_service, feed_global_service, ferias_service, financeiro_service, locale_service, media_service, meta_service, notif_service, pontos_service, postagem_service, sessao_service
+from app.services import agent_service, alerta_service, anotif_service, badge_service, conhecimento_service, correcao_service, feed_global_service, ferias_service, ficha_service, financeiro_service, locale_service, media_service, meta_service, notif_service, pontos_service, postagem_service, sessao_service
 from app.utils import init_series_prescritas, new_id, now_iso, treinos_validos, tz_valido
 
 router = APIRouter(prefix="/v1/aluno", tags=["app-aluno"])
@@ -154,6 +154,24 @@ def me_avatar_upload_url(body: AvatarUploadUrlBody, ctx: dict = Depends(get_curr
     if not result:
         raise HTTPException(502, "Não foi possível gerar a URL de upload.")
     return result
+
+
+class FichaBody(BaseModel):
+    respostas: dict = {}
+    email: Optional[str] = None
+    data_nascimento: Optional[str] = None
+
+
+@router.get("/ficha")
+def get_ficha(ctx: dict = Depends(get_current_aluno)):
+    """Ficha de saúde (anamnese) — estado + perguntas. Ver ficha_service."""
+    return ficha_service.estado(ctx["aluno_id"], ctx["personal_id"])
+
+
+@router.put("/ficha")
+def responder_ficha(body: FichaBody, ctx: dict = Depends(get_current_aluno)):
+    return ficha_service.responder(ctx["aluno_id"], ctx["personal_id"], body.respostas,
+                                   email=body.email, data_nascimento=body.data_nascimento)
 
 
 @router.get("/personal")

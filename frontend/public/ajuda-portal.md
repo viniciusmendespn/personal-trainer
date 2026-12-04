@@ -685,12 +685,13 @@ Acesse **Configurações** → aba **"Anamnese"** para configurar o questionári
 
 **Já vem pronto:** enquanto você não salvar o seu, vale o **modelo padrão do CoachPilot** — triagem de saúde (PAR-Q), lesões e dores, medicamentos, cirurgias, experiência de treino, disponibilidade, rotina, sono, estresse e hábitos. Edite, remova ou acrescente perguntas e clique em **Salvar template** para torná-lo seu. O botão **"Usar modelo padrão"** carrega o modelo de novo quando quiser recomeçar.
 
-**Como funciona:**
-1. Você usa o modelo pronto ou ajusta o questionário (edite quando quiser)
-2. O sistema gera um link público de cadastro
-3. Você envia o link ao novo aluno antes do primeiro treino
-4. O aluno preenche o formulário sem precisar de login
-5. As respostas ficam salvas na aba "Anamnese" / "Perfil" da página do aluno
+**Do primeiro contato à ficha — um caminho só, sem preencher nada duas vezes:**
+1. **Contato** — você divulga o seu **link de captação** (menu **Captação**, ou botão "Link de captação" em Alunos). A pessoa deixa só nome, WhatsApp e objetivo, e você recebe um aviso.
+2. **Conversa** — em **Captação**, toque no WhatsApp do lead para conversar e fechar o plano (o lead passa sozinho para "Em contato").
+3. **Converter** — toque em **Converter em aluno**: o aluno é criado com o nome, WhatsApp e objetivo que ele já informou.
+4. **Ficha** — na mesma tela, **Enviar app pelo WhatsApp**. Ao abrir o app, o aluno vê "Preencha sua ficha de saúde" e responde só as perguntas de saúde (e-mail e nascimento apenas se ainda faltarem). Você recebe um aviso quando ele enviar.
+
+Aluno que você cadastrou à mão também recebe a ficha no app. Se ele ainda não respondeu, a página do aluno mostra o botão **Pedir pelo WhatsApp**.
 
 **Para ver as respostas:** Acesse a página do aluno → aba **"Perfil"**.
 

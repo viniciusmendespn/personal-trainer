@@ -2,8 +2,9 @@
 
 Endpoints SEM auth, resolvidos pelo slug na URL (mesmo padrão público do anamnese.py).
 GET devolve o perfil do personal para renderizar a mini-landing; POST cria o lead e
-dispara a notificação. O prospect NÃO ganha acesso ao app aqui — o personal fecha o
-plano antes (diferente do auto-cadastro em /cadastro, que já cria aluno ATIVO)."""
+dispara a notificação. O prospect NÃO ganha acesso ao app aqui — o personal conversa e
+fecha o plano antes; ao converter o lead em aluno, envia o app, e a ficha de saúde é
+respondida lá dentro (ficha_service). É a porta de entrada única do funil."""
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
