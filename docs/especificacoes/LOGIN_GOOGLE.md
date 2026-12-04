@@ -44,6 +44,24 @@ porte no Reserva Leve, 12/2026). Aqui só o que é próprio do CoachPilot.
 - Navegador de Instagram, Facebook ou TikTok: o botão vira um aviso para abrir no Chrome ou
   no Safari, porque o Google recusa login ali (`disallowed_useragent`).
 
+## Foto do perfil
+
+A foto do Google vira o avatar do personal **uma vez**. Primeiro o trigger grava `picture` na
+conta de e-mail, e nos logins seguintes o IdP a mapeia. Depois o `GET /v1/personal/me` copia a
+imagem para `perfil/personal/{id}/avatar-google.*` no bucket de mídia
+(`media_service.importar_foto_do_login`) e marca `foto_login_em` por escrita condicional.
+Foto enviada pelo personal nunca é sobrescrita, e foto apagada não volta.
+
+A guarda de SSRF aceita só `https` em `*.googleusercontent.com`, sem redirect, `image/*`, até
+2 MB. Em impersonação nada é importado. Testes em `tests/test_foto_login.py`.
+
+## Armadilha: entra e volta para o /login
+
+O ID token do login federado traz `at_hash`, e o `python-jose` o recusa sem o access token
+junto. Por isso `_verify_token` (`dependencies.py`) usa `verify_at_hash: False`. Sem isso, toda
+chamada da API dava 401, o `api/client.ts` fazia `signOut` e voltava ao `/login`, em loop
+(04/12/2026).
+
 ## Testes
 
 - `python -m scripts.teste_login_google` (backend): roda **offline**, com stub do Cognito.
