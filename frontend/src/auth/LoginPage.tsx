@@ -6,6 +6,7 @@ import { useAuth } from './AuthProvider'
 import { cognitoErrorPtBr } from './cognitoErrors'
 import { Button, Input, ErrorText, Card } from '../components/ui'
 import { AuthBackground } from './AuthBackground'
+import { BotaoGoogle } from './BotaoGoogle'
 
 export function LoginPage() {
   const { user, signIn, isAdmin } = useAuth()
@@ -75,6 +76,7 @@ export function LoginPage() {
             </div>
             <p className="text-sm text-text-secondary">Acesse sua conta</p>
           </div>
+          <BotaoGoogle destino={next || '/dashboard'} />
           <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <div>
             <div className="flex items-center justify-between mb-1">

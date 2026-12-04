@@ -130,9 +130,26 @@ Parameters:
   McpUiDomain:
     Type: String
     Default: "https://coachpilot.com.br"
+  # "Entrar com Google" (docs/especificacoes/LOGIN_GOOGLE.md). OAuth client do projeto
+  # Google Cloud "CoachPilot", redirect URI cadastrada lá:
+  #   https://auth.{DomainName}/oauth2/idpresponse
+  # O deploy.ps1 os lê do cofre `backend/.env.local` (GOOGLE_CLIENT_ID/SECRET). Vazio =
+  # sem domínio de login, sem provedor e sem botão: o login por senha não muda.
+  GoogleClientId:
+    Type: String
+    Default: ""
+  GoogleClientSecret:
+    Type: String
+    Default: ""
+    NoEcho: true
 
 Conditions:
   CreateFrontendInfra: !Equals [!Ref DeployFrontendInfra, "true"]
+  # Login com Google: auth.{dominio} precisa da hosted zone (só existe com a infra de
+  # frontend) e do OAuth client do Google. Sem qualquer um, nada de login federado nasce.
+  TemLoginGoogle: !And
+    - !Condition CreateFrontendInfra
+    - !Not [!Equals [!Ref GoogleClientId, ""]]
 
 Globals:
   Function:
@@ -225,6 +242,14 @@ Resources:
           AttributeDataType: String
           Mutable: true
           Required: false
+      # Liga o "Entrar com Google" à conta de e-mail (CognitoPreCadastroFunction).
+      # ⚠️ Roda também no cadastro por SENHA (PreSignUp_SignUp): o handler devolve o
+      # evento na primeira linha — mas se o trigger falhar, o cadastro falha. Por isso
+      # só existe quando o login Google existe.
+      LambdaConfig: !If
+        - TemLoginGoogle
+        - PreSignUp: !GetAtt CognitoPreCadastroFunction.Arn
+        - !Ref AWS::NoValue
 
   UserPoolClient:
     Type: AWS::Cognito::UserPoolClient
@@ -239,6 +264,146 @@ Resources:
         - ALLOW_USER_SRP_AUTH
         - ALLOW_ADMIN_USER_PASSWORD_AUTH   # auth via CLI (testes/automação)
         - ALLOW_REFRESH_TOKEN_AUTH
+      # ── "Entrar com Google" (docs/especificacoes/LOGIN_GOOGLE.md) ──────────────
+      # Authorization code + PKCE (o Amplify faz o PKCE; client sem secret). O
+      # `aws.cognito.signin.user.admin` é o que deixa o access token do login
+      # federado chamar `fetchUserAttributes`, como o do SRP. Só o portal
+      # (coachpilot.com.br) tem o botão; loja e divulgador seguem por senha.
+      # ⚠️ `!Ref GoogleIdp` devolve "Google" E cria a dependência: o client não pode
+      # citar um provedor que ainda não existe.
+      AllowedOAuthFlowsUserPoolClient: !If [TemLoginGoogle, true, !Ref AWS::NoValue]
+      AllowedOAuthFlows: !If [TemLoginGoogle, [code], !Ref AWS::NoValue]
+      AllowedOAuthScopes: !If
+        - TemLoginGoogle
+        - [openid, email, profile, aws.cognito.signin.user.admin]
+        - !Ref AWS::NoValue
+      CallbackURLs: !If
+        - TemLoginGoogle
+        - [!Sub "https://${DomainName}/auth/google", "http://localhost:5174/auth/google"]
+        - !Ref AWS::NoValue
+      LogoutURLs: !If
+        - TemLoginGoogle
+        - [!Sub "https://${DomainName}/login", "http://localhost:5174/login"]
+        - !Ref AWS::NoValue
+      SupportedIdentityProviders: !If [TemLoginGoogle, [COGNITO, !Ref GoogleIdp], [COGNITO]]
+
+  # ── "Entrar com Google" (docs/especificacoes/LOGIN_GOOGLE.md) ────────────────
+  # Trigger PreSignUp: liga a identidade Google à conta de e-mail que já existe
+  # (mesmo `sub`, mesmos alunos, mesma senha) ou cria uma conta de e-mail para ela.
+  # ⚠️ O Cognito dá 5 s ao trigger e ele faz até 5 chamadas à API do Cognito, uma
+  # delas (AdminCreateUser) reinvocando esta mesma função. ⚠️ 1024 MB MEDIDO no
+  # Presentou: a 256 MB só o import + cliente do boto3 levava ~4,7 s e todo login
+  # Google estourava os 5 s. Dispara uma vez por cadastro: o GB-s é irrelevante.
+  # ⚠️ A policy é por `userpool/*` da conta: citar o ARN do pool fecharia um ciclo
+  # (o pool referencia esta função no LambdaConfig). O handler usa o pool do evento.
+  CognitoPreCadastroFunction:
+    Type: AWS::Serverless::Function
+    Condition: TemLoginGoogle
+    Properties:
+      FunctionName: !Sub "${ProjectName}-cognito-pre-cadastro-${Stage}"
+      Handler: app.jobs.cognito_pre_cadastro.handler
+      CodeUri: ./
+      Description: "Vincula o login Google a conta de e-mail do CoachPilot"
+      MemorySize: 1024
+      Timeout: 5
+      # ⚠️ Os Globals põem `!Ref UserPool` em toda função — aqui fecharia o ciclo
+      # pool → trigger → pool. O SAM mescla por chave e a da função vence; o handler
+      # não usa a variável.
+      Environment:
+        Variables:
+          COGNITO_USER_POOL_ID: ""
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:ListUsers
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminSetUserPassword
+                - cognito-idp:AdminDeleteUser
+                - cognito-idp:AdminUpdateUserAttributes
+                - cognito-idp:AdminLinkProviderForUser
+              Resource: !Sub "arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
+
+  CognitoPreCadastroLogGroup:
+    Type: AWS::Logs::LogGroup
+    Condition: TemLoginGoogle
+    DeletionPolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ProjectName}-cognito-pre-cadastro-${Stage}"
+      RetentionInDays: 30
+      Tags:
+        - { Key: Project, Value: personal-trainer }
+        - { Key: ManagedBy, Value: SAM }
+
+  CognitoPreCadastroPermissao:
+    Type: AWS::Lambda::Permission
+    Condition: TemLoginGoogle
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt CognitoPreCadastroFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  # Provedor Google no pool. `username: sub` é o id estável do Google (o e-mail pode
+  # mudar); `email_verified` mapeado é o que o trigger exige antes de vincular.
+  GoogleIdp:
+    Type: AWS::Cognito::UserPoolIdentityProvider
+    Condition: TemLoginGoogle
+    Properties:
+      UserPoolId: !Ref UserPool
+      ProviderName: Google
+      ProviderType: Google
+      ProviderDetails:
+        client_id: !Ref GoogleClientId
+        client_secret: !Ref GoogleClientSecret
+        authorize_scopes: "openid email profile"
+      AttributeMapping:
+        email: email
+        email_verified: email_verified
+        name: name
+        username: sub
+
+  # auth.{dominio}: é o host que o Google mostra e para onde volta
+  # (/oauth2/idpresponse). Certificado PRÓPRIO — não toca no SiteCertificate (que as
+  # quatro distributions usam). ⚠️ Domínio customizado do Cognito exige us-east-1 (a
+  # stack já é) e que o domínio-pai tenha registro A (ApexAliasRecordA).
+  AuthCertificate:
+    Type: AWS::CertificateManager::Certificate
+    Condition: TemLoginGoogle
+    Properties:
+      DomainName: !Sub "auth.${DomainName}"
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: !Sub "auth.${DomainName}"
+          HostedZoneId: !Ref HostedZone
+      Tags:
+        - { Key: Project, Value: personal-trainer }
+        - { Key: ManagedBy, Value: SAM }
+
+  # ManagedLoginVersion 1 (hosted UI clássica): o botão vai DIRETO ao Google
+  # (`identity_provider=Google`), a tela do Cognito nunca é mostrada.
+  AuthDominio:
+    Type: AWS::Cognito::UserPoolDomain
+    Condition: TemLoginGoogle
+    DependsOn: ApexAliasRecordA
+    Properties:
+      UserPoolId: !Ref UserPool
+      Domain: !Sub "auth.${DomainName}"
+      ManagedLoginVersion: 1
+      CustomDomainConfig:
+        CertificateArn: !Ref AuthCertificate
+
+  # Z2FDTNDATAQYW2 é a hosted zone FIXA de todo alias para CloudFront.
+  AuthDns:
+    Type: AWS::Route53::RecordSet
+    Condition: TemLoginGoogle
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Sub "auth.${DomainName}"
+      Type: A
+      AliasTarget:
+        DNSName: !GetAtt AuthDominio.CloudFrontDistribution
+        HostedZoneId: Z2FDTNDATAQYW2
 
   # ── API Gateway HTTP v2 (JWT authorizer nativo) ──────────────────────────────
   ApiGateway:
@@ -1081,6 +1246,11 @@ Outputs:
     Value: !Ref UserPool
   UserPoolClientId:
     Value: !Ref UserPoolClient
+  # Domínio do login federado — vai para o VITE_COGNITO_DOMAIN do frontend/.env.local,
+  # e é a presença dele que faz o botão "Continuar com Google" aparecer.
+  CognitoDominio:
+    Condition: TemLoginGoogle
+    Value: !Sub "auth.${DomainName}"
   TableName:
     Value: !Ref MainTable
   MediaBucketName:

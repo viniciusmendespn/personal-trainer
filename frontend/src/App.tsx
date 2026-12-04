@@ -2,6 +2,9 @@ import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Amplify } from 'aws-amplify'
+// ⚠️ ANTES do Amplify.configure: registra a escuta do retorno do Google no carregamento
+// do módulo (docs/especificacoes/LOGIN_GOOGLE.md).
+import { configOauth } from './auth/google'
 
 import { ThemeProvider } from './context/ThemeContext'
 import { AuthProvider } from './auth/AuthProvider'
@@ -11,6 +14,7 @@ import { SplashScreen } from './components/ui/SplashScreen'
 import { LoginPage } from './auth/LoginPage'
 import { SignUpPage } from './auth/SignUpPage'
 import { ForgotPasswordPage } from './auth/ForgotPasswordPage'
+import { RetornoGooglePage } from './auth/RetornoGooglePage'
 import LandingPage from './pages/landing/LandingPage'
 import { PublicSeoPage } from './pages/landing/PublicSeoPage'
 import { AppLayout } from './components/layout/AppLayout'
@@ -70,6 +74,8 @@ Amplify.configure({
     Cognito: {
       userPoolId: import.meta.env.VITE_COGNITO_USER_POOL_ID,
       userPoolClientId: import.meta.env.VITE_COGNITO_CLIENT_ID,
+      // "Continuar com Google": só existe com VITE_COGNITO_DOMAIN no build.
+      ...(configOauth() ? { loginWith: { oauth: configOauth()! } } : {}),
     },
   },
 })
@@ -118,6 +124,7 @@ const router = createBrowserRouter([
           { path: '/login', element: <LoginPage /> },
           { path: '/signup', element: <SignUpPage /> },
           { path: '/forgot-password', element: <ForgotPasswordPage /> },
+          { path: '/auth/google', element: <RetornoGooglePage /> },
           { path: '/divulgadores', element: lazyPage(<DivulgadoresPage />) },
           { path: '/midia-kit', element: lazyPage(<MediaKitPage />) },
           // Consentimento OAuth de um conector MCP (ChatGPT/Claude/Gemini). Exige login,

@@ -43,6 +43,8 @@ function Deploy-Backend {
     $OpenaiChallenge  = Get-EnvLocal "OPENAI_APPS_CHALLENGE"
     $MpClientId       = Get-EnvLocal "MP_CLIENT_ID"
     $MpClientSecret   = Get-EnvLocal "MP_CLIENT_SECRET"
+    $GoogleClientId     = Get-EnvLocal "GOOGLE_CLIENT_ID"
+    $GoogleClientSecret = Get-EnvLocal "GOOGLE_CLIENT_SECRET"
     $ExtraOverrides = ""
     if ($AdminSecret)     { $ExtraOverrides += " AdminSecret=$AdminSecret" }
     if ($VapidPrivate)    { $ExtraOverrides += " VapidPrivateKey=$VapidPrivate" }
@@ -54,6 +56,12 @@ function Deploy-Backend {
     # desligado na tela de Pagamentos, sem quebrar nada.
     if ($MpClientId)      { $ExtraOverrides += " MpClientId=$MpClientId" }
     if ($MpClientSecret)  { $ExtraOverrides += " MpClientSecret=$MpClientSecret" }
+    # "Entrar com Google" (docs/especificacoes/LOGIN_GOOGLE.md): OAuth client do projeto
+    # Google Cloud "CoachPilot". Vazio = sem auth.coachpilot.com.br e sem botão. O domínio
+    # de login vai à mão para o VITE_COGNITO_DOMAIN do frontend/.env.local.
+    if ($GoogleClientId -and $GoogleClientSecret) {
+        $ExtraOverrides += " GoogleClientId=$GoogleClientId GoogleClientSecret=$GoogleClientSecret"
+    }
 
     Set-Location backend
     sam build
