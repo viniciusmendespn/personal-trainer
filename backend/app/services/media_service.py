@@ -4,6 +4,7 @@ W-API expira) e/ou transcreve áudio via Whisper. ESPEC §7 / FUNCIONAL §10.
 ⚠️ Nomes de campos da W-API (download-media e o link de retorno) a confirmar no 1º teste real.
 """
 import logging
+import re
 import uuid
 
 import boto3
@@ -197,6 +198,44 @@ def _stream_to_s3(url: str, key: str, content_type: str | None) -> bool:
     except Exception as e:
         logger.warning("[media] stream upload falhou: %s", e)
         return False
+
+
+_FOTO_LOGIN_MAX_BYTES = 2 * 1024 * 1024
+_FOTO_LOGIN_HOST = ".googleusercontent.com"
+
+
+def importar_foto_do_login(personal_id: str, url: str) -> str | None:
+    """Copia a foto do perfil Google para o S3 como avatar do personal (docs/especificacoes/
+    LOGIN_GOOGLE.md). Copiar, não linkar: o link do Google muda/expira e a foto do personal
+    aparece em páginas públicas e no app do aluno, que só servem presigned do bucket.
+
+    Guarda de SSRF: só https em *.googleusercontent.com, sem redirect, até 2 MB, image/*.
+    Best-effort: devolve a key ou None, nunca levanta."""
+    from urllib.parse import urlparse
+
+    if not settings.media_bucket_name:
+        return None
+    alvo = urlparse(url)
+    host = (alvo.hostname or "").lower()
+    if alvo.scheme != "https" or not host.endswith(_FOTO_LOGIN_HOST):
+        logger.warning("[media] foto do login fora do host permitido: %s", host)
+        return None
+    # `=s96-c` é a miniatura padrão do Google; pedir 400 px para não ficar borrada no perfil.
+    url = re.sub(r"=s\d+(-c)?$", "=s400-c", url)
+    try:
+        with httpx.Client(timeout=5, follow_redirects=False) as c:
+            r = c.get(url)
+        tipo = r.headers.get("content-type", "").split(";")[0].strip()
+        if r.status_code != 200 or not tipo.startswith("image/") or len(r.content) > _FOTO_LOGIN_MAX_BYTES:
+            logger.warning("[media] foto do login recusada: status=%s tipo=%s", r.status_code, tipo)
+            return None
+        key = f"perfil/personal/{personal_id}/avatar-google.{'png' if tipo == 'image/png' else 'jpg'}"
+        _s3c().put_object(Bucket=settings.media_bucket_name, Key=key, Body=r.content,
+                          ContentType=tipo, CacheControl=MEDIA_CACHE_CONTROL)
+        return key
+    except Exception as e:
+        logger.warning("[media] importar foto do login falhou: %s", e)
+        return None
 
 
 def buscar_foto_perfil_whatsapp(personal_id: str, aluno_id: str, telefone: str) -> str | None:

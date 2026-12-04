@@ -75,12 +75,16 @@ class CognitoDuble:
         return next(kw for n, kw in self.chamadas if n == nome)
 
 
-def evento(email="ana@gmail.com", verificado="true", fonte="PreSignUp_ExternalProvider", nome="Ana"):
+def evento(email="ana@gmail.com", verificado="true", fonte="PreSignUp_ExternalProvider", nome="Ana",
+           foto=None):
+    attrs = {"email": email, "email_verified": verificado, "name": nome}
+    if foto is not None:
+        attrs["picture"] = foto
     return {
         "triggerSource": fonte,
         "userPoolId": POOL,
         "userName": "google_1122334455",
-        "request": {"userAttributes": {"email": email, "email_verified": verificado, "name": nome}},
+        "request": {"userAttributes": attrs},
         "response": {},
     }
 
@@ -171,6 +175,24 @@ for _ in range(50):
         break
 else:
     conferir(True, "50 senhas dentro da politica")
+
+FOTO = "https://lh3.googleusercontent.com/a/ACg8ocK=s96-c"
+
+print("11. foto do Google")
+d, e = rodar([usuario("uuid-antigo", "CONFIRMED")], evento(foto=FOTO))
+conferir(d.nomes() == ["list_users", "admin_update_user_attributes", "admin_link_provider_for_user"],
+         "conta existente recebe a foto antes do vinculo")
+conferir(d.args("admin_update_user_attributes")["UserAttributes"] == [{"Name": "picture", "Value": FOTO}],
+         "so a foto muda")
+d, e = rodar([usuario("uuid-antigo", "CONFIRMED", verificado="false")], evento(foto=FOTO))
+conferir(len(d.args("admin_update_user_attributes")["UserAttributes"]) == 2,
+         "e-mail verificado e foto numa chamada so")
+d, e = rodar([], evento(foto=FOTO))
+attrs = {a["Name"]: a["Value"] for a in d.args("admin_create_user")["UserAttributes"]}
+conferir(attrs.get("picture") == FOTO, "conta nova nasce com a foto")
+d, e = rodar([], evento(foto="http://inseguro/x.png"))
+attrs = {a["Name"]: a["Value"] for a in d.args("admin_create_user")["UserAttributes"]}
+conferir("picture" not in attrs, "foto sem https e ignorada")
 
 print(f"\n{total - falhas}/{total} asserts")
 raise SystemExit(1 if falhas else 0)

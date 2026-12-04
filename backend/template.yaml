@@ -361,6 +361,9 @@ Resources:
         email: email
         email_verified: email_verified
         name: name
+        # A foto vai para a conta de e-mail pelo trigger (1º login) e por aqui (os seguintes);
+        # o GET /me a copia para o S3 uma vez (media_service.importar_foto_do_login).
+        picture: picture
         username: sub
 
   # auth.{dominio}: é o host que o Google mostra e para onde volta

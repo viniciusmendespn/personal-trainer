@@ -39,7 +39,13 @@ def _verify_token(token: str) -> dict:
     header = jwt.get_unverified_header(token)
     key = next(k for k in jwks["keys"] if k["kid"] == header["kid"])
     public_key = jwk.construct(key)
-    return jwt.decode(token, public_key, algorithms=["RS256"], options={"verify_aud": False})
+    # ⚠️ verify_at_hash=False: o ID token do login federado (Google, hosted UI) traz `at_hash`,
+    # e o python-jose RECUSA o token se o access token não vier junto para comparar ("No
+    # access_token provided to compare against at_hash claim"). O login por senha (SRP) não
+    # tem `at_hash`, por isso só o Google caía em 401 → signOut → /login, em loop.
+    # Assinatura, exp e emissor continuam conferidos; o at_hash só amarra os dois tokens.
+    return jwt.decode(token, public_key, algorithms=["RS256"],
+                      options={"verify_aud": False, "verify_at_hash": False})
 
 
 def get_current_personal_id(
@@ -68,6 +74,22 @@ def get_current_personal_id(
         return imp["personal_id"]
 
     return personal_id
+
+
+def get_foto_do_login(
+    creds: HTTPAuthorizationCredentials = Depends(security),
+    x_impersonate: str = Header(default=""),
+) -> str | None:
+    """Foto do provedor de login (`picture` do ID token — hoje só o Google a preenche,
+    via trigger PreSignUp). `None` em impersonação: a foto do admin nunca vai para o
+    perfil do personal impersonado. Nunca derruba a requisição."""
+    if x_impersonate:
+        return None
+    try:
+        foto = _verify_token(creds.credentials).get("picture")
+    except Exception:
+        return None
+    return foto if isinstance(foto, str) and foto.startswith("https://") else None
 
 
 def get_current_aluno(request: Request) -> dict:

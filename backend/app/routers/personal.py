@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
 
-from app.dependencies import get_current_personal_id
+from app.dependencies import get_current_personal_id, get_foto_do_login
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
 from app.services import media_service
@@ -66,9 +66,31 @@ def _add_foto_url(profile: dict) -> dict:
     return profile
 
 
+def _foto_do_login(personal_id: str, perfil: dict | None, foto: str | None) -> dict | None:
+    """Primeira vez com Google e sem foto: a do Google vira o avatar. UMA vez por conta
+    (`foto_login_em`): quem apagar ou trocar a foto depois não a vê voltar. A marca é
+    escrita condicional (string) — duas abas no primeiro acesso importam uma vez só."""
+    if not foto or (perfil or {}).get("foto_s3_key") or (perfil or {}).get("foto_login_em"):
+        return None
+    key = media_service.importar_foto_do_login(personal_id, foto)
+    if not key:
+        return None
+    return repo.update_item_if(
+        keys.pk_personal(personal_id), keys.SK_PROFILE,
+        "attribute_not_exists(#c_foto) AND attribute_not_exists(#c_marca)",
+        {"foto_s3_key": key, "foto_login_em": now_iso()},
+        nomes_condicao={"#c_foto": "foto_s3_key", "#c_marca": "foto_login_em"},
+        return_values=True,
+    )
+
+
 @router.get("/me")
-def get_profile(personal_id: str = Depends(get_current_personal_id)):
+def get_profile(
+    personal_id: str = Depends(get_current_personal_id),
+    foto_login: str | None = Depends(get_foto_do_login),
+):
     item = repo.get_item(keys.pk_personal(personal_id), keys.SK_PROFILE)
+    item = _foto_do_login(personal_id, item, foto_login) or item
     if not item:
         return {"personal_id": personal_id}
     profile = repo.clean(item)

@@ -117,13 +117,23 @@ def _atributo(usuario: dict, nome: str):
     return None
 
 
-def _criar_nativo(pool: str, email: str, nome: str | None) -> str:
+def _foto(atributos: dict) -> str | None:
+    """Foto do perfil Google (`picture`), só https e dentro do limite do Cognito (2048).
+    Vai para a conta de e-mail porque, depois do vínculo, o token é o DELA: sem isto o app
+    nunca veria a foto. Copiar para o storage do produto é trabalho do backend, não daqui."""
+    foto = (atributos.get("picture") or "").strip()
+    return foto if foto.startswith("https://") and len(foto) <= 2048 else None
+
+
+def _criar_nativo(pool: str, email: str, nome: str | None, foto: str | None = None) -> str:
     atributos = [
         {"Name": "email", "Value": email},
         {"Name": "email_verified", "Value": "true"},
     ]
     if nome:
         atributos.append({"Name": "name", "Value": nome[:200]})
+    if foto:
+        atributos.append({"Name": "picture", "Value": foto})
     resp = _chamar("admin_create_user", 
         UserPoolId=pool,
         Username=email,
@@ -158,14 +168,20 @@ def vincular(event: dict) -> dict:
     confirmados = [u for u in nativos if u.get("UserStatus") != "UNCONFIRMED"]
     pendentes = [u for u in nativos if u.get("UserStatus") == "UNCONFIRMED"]
 
+    foto = _foto(atributos)
     if confirmados:
         destino = confirmados[0]["Username"]
+        mudar = []
         if not _verificado(_atributo(confirmados[0], "email_verified")):
             # O Google acabou de provar o e-mail: o atributo passa a dizer a verdade.
+            mudar.append({"Name": "email_verified", "Value": "true"})
+        if foto and _atributo(confirmados[0], "picture") != foto:
+            mudar.append({"Name": "picture", "Value": foto})
+        if mudar:
             _chamar("admin_update_user_attributes", 
                 UserPoolId=pool,
                 Username=destino,
-                UserAttributes=[{"Name": "email_verified", "Value": "true"}],
+                UserAttributes=mudar,
             )
         logger.info("[google] vinculando a conta existente %s", destino)
     else:
@@ -173,7 +189,7 @@ def vincular(event: dict) -> dict:
             # Defesa contra pre-account takeover — ver a docstring do módulo.
             _chamar("admin_delete_user", UserPoolId=pool, Username=pendente["Username"])
             logger.info("[google] conta nao confirmada apagada antes do vinculo: %s", pendente["Username"])
-        destino = _criar_nativo(pool, email, atributos.get("name"))
+        destino = _criar_nativo(pool, email, atributos.get("name"), foto)
         logger.info("[google] conta nova %s", destino)
 
     _chamar("admin_link_provider_for_user", 
