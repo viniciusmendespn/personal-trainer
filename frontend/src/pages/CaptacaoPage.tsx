@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { UserPlus, MessageCircle, UserCheck, X, Tag, Send, RotateCcw } from 'lucide-react'
@@ -25,12 +25,12 @@ const STATUS_TONE: Record<LeadStatus, 'success' | 'warning' | 'info' | 'neutral'
 }
 const ABAS: LeadStatus[] = ['NOVO', 'EM_CONTATO', 'CONVERTIDO', 'PERDIDO']
 
-// O funil inteiro, numa linha: cada etapa pede sÃ³ o que ainda nÃ£o se sabe.
+// O funil inteiro, numa linha: cada etapa pede só o que ainda não se sabe.
 const ETAPAS = [
   { n: 1, titulo: 'Contato', texto: 'Pessoa deixa nome e WhatsApp no seu link' },
-  { n: 2, titulo: 'Conversa', texto: 'VocÃª chama no WhatsApp e fecha o plano' },
+  { n: 2, titulo: 'Conversa', texto: 'Você chama no WhatsApp e fecha o plano' },
   { n: 3, titulo: 'Converter', texto: 'Vira aluno com os dados do contato' },
-  { n: 4, titulo: 'Ficha', texto: 'Aluno abre o app e responde a ficha de saÃºde' },
+  { n: 4, titulo: 'Ficha', texto: 'Aluno abre o app e responde a ficha de saúde' },
 ]
 
 interface Convertido { aluno_id: string; nome: string; telefone: string; ja_existia: boolean }
@@ -39,11 +39,11 @@ function tempoRelativo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime()
   const min = Math.floor(diff / 60000)
   if (min < 1) return 'agora'
-  if (min < 60) return `hÃ¡ ${min} min`
+  if (min < 60) return `há ${min} min`
   const h = Math.floor(min / 60)
-  if (h < 24) return `hÃ¡ ${h}h`
+  if (h < 24) return `há ${h}h`
   const d = Math.floor(h / 24)
-  return `hÃ¡ ${d}d`
+  return `há ${d}d`
 }
 
 export function CaptacaoPage() {
@@ -57,7 +57,7 @@ export function CaptacaoPage() {
   const [convertido, setConvertido] = useState<Convertido | null>(null)
   const { data: profile } = useQuery({ queryKey: ['personal-profile'], queryFn: personalApi.getProfile })
 
-  // Chamar no WhatsApp jÃ¡ Ã© "entrar em contato": move o lead sozinho, sem clique extra.
+  // Chamar no WhatsApp já é "entrar em contato": move o lead sozinho, sem clique extra.
   function falarNoWhatsApp(lead: Lead) {
     window.open(`https://wa.me/${lead.telefone}`, '_blank', 'noopener')
     if (lead.status === 'NOVO') setStatus.mutate({ ref: lead.ref, status: 'EM_CONTATO' })
@@ -71,7 +71,7 @@ export function CaptacaoPage() {
   async function onConverter(lead: Lead) {
     const ok = await confirm({
       title: 'Converter em aluno',
-      message: `Criar o aluno "${lead.nome}" com o nome, WhatsApp e objetivos que ele jÃ¡ informou? Ele passarÃ¡ a contar no limite do seu plano.`,
+      message: `Cadastrar "${lead.nome}" como aluno, com o nome, WhatsApp e objetivos já informados? Passa a contar no limite do seu plano.`,
       confirmLabel: 'Converter',
     })
     if (!ok) return
@@ -82,7 +82,7 @@ export function CaptacaoPage() {
       const err = e as { response?: { data?: { detail?: { message?: string } | string } } }
       const detail = err.response?.data?.detail
       const msg = typeof detail === 'string' ? detail : detail?.message
-      show(msg || 'NÃ£o foi possÃ­vel converter o lead.', 'error')
+      show(msg || 'Não foi possível converter o lead.', 'error')
     }
   }
 
@@ -90,11 +90,11 @@ export function CaptacaoPage() {
     <div className="max-w-3xl mx-auto">
       <div className="flex items-center gap-2 mb-1">
         <UserPlus size={20} className="text-accent-hover" />
-        <h2 className="font-display text-xl font-semibold">CaptaÃ§Ã£o</h2>
+        <h2 className="font-display text-xl font-semibold">Captação</h2>
       </div>
       <p className="text-sm text-text-secondary mb-4">
-        Um link sÃ³ para trazer aluno novo. A ficha de saÃºde vem depois da conversa, dentro do app â€”
-        ninguÃ©m preenche nada duas vezes.
+        Um link só para trazer aluno novo. A ficha de saúde vem depois da conversa, dentro do app —
+        ninguém preenche nada duas vezes.
       </p>
 
       <ol className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -155,11 +155,11 @@ export function CaptacaoPage() {
                   <p className="text-xs text-text-secondary mt-0.5">Objetivo: {lead.objetivos.join(', ')}</p>
                 )}
                 {lead.mensagem && <p className="text-xs text-text-secondary mt-0.5 italic">"{lead.mensagem}"</p>}
-                <p className="text-[11px] text-text-muted mt-0.5">{lead.telefone} Â· {tempoRelativo(lead.created_at)}</p>
+                <p className="text-[11px] text-text-muted mt-0.5">{lead.telefone} · {tempoRelativo(lead.created_at)}</p>
               </div>
-              {/* Todas as aÃ§Ãµes num lugar sÃ³, na ordem do funil: conversar â†’ converter.
-                  Mudar status Ã  mÃ£o ficou sÃ³ para o que o funil nÃ£o faz sozinho
-                  (o WhatsApp jÃ¡ move NOVO â†’ EM_CONTATO; converter move para CONVERTIDO). */}
+              {/* Todas as ações num lugar só, na ordem do funil: conversar → converter.
+                  Mudar status à mão ficou só para o que o funil não faz sozinho
+                  (o WhatsApp já move NOVO → EM_CONTATO; converter move para CONVERTIDO). */}
               <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border flex-wrap">
                 <Button variant="outline" size="sm" onClick={() => falarNoWhatsApp(lead)}>
                   <span className="flex items-center gap-1.5"><MessageCircle size={14} /> WhatsApp</span>
@@ -198,7 +198,7 @@ export function CaptacaoPage() {
   )
 }
 
-/** Passo 4 do funil: logo depois de converter, mandar o app â€” a ficha de saÃºde estÃ¡ lÃ¡ dentro. */
+/** Passo 4 do funil: logo depois de converter, mandar o app — a ficha de saúde está lá dentro. */
 function ProximoPassoModal({ convertido, onClose, onAbrirAluno }: {
   convertido: Convertido
   onClose: () => void
@@ -213,14 +213,14 @@ function ProximoPassoModal({ convertido, onClose, onAbrirAluno }: {
   const comFicha = (template?.perguntas?.length ?? 0) > 0
 
   return (
-    <Modal open onClose={onClose} title={convertido.ja_existia ? 'JÃ¡ era seu aluno' : 'Aluno criado!'}>
+    <Modal open onClose={onClose} title={convertido.ja_existia ? 'Já estava cadastrado' : 'Cadastro criado!'}>
       <div className="space-y-4">
         <p className="text-sm text-text-secondary">
           {convertido.ja_existia
-            ? `${convertido.nome} jÃ¡ estava cadastrado com esse WhatsApp â€” o lead foi marcado como convertido.`
-            : `${convertido.nome} agora Ã© seu aluno, com os dados que ele deixou no contato.`}
-          {' '}PrÃ³ximo passo: mandar o app.
-          {comFicha && ' Ao abrir, ele jÃ¡ vÃª a ficha de saÃºde para responder â€” vocÃª recebe um aviso quando ele enviar.'}
+            ? `${convertido.nome} já estava entre seus alunos com esse WhatsApp — o lead foi marcado como convertido.`
+            : `${convertido.nome} já está entre seus alunos, com os dados deixados no contato.`}
+          {' '}Próximo passo: mandar o app.
+          {comFicha && ' Ao abrir o app, a ficha de saúde já aparece para responder — você recebe um aviso quando ela for enviada.'}
         </p>
         <Button
           variant="energy" className="w-full"
