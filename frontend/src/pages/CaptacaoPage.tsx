@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { UserPlus, MessageCircle, UserCheck, X, Tag, Send } from 'lucide-react'
+import { UserPlus, MessageCircle, UserCheck, X, Tag, Send, RotateCcw } from 'lucide-react'
 import { useLeads, useSetLeadStatus, useConverterLead } from '../hooks/useLeads'
 import type { Lead, LeadStatus } from '../api/leads'
 import { personalApi } from '../api/personal'
@@ -145,50 +145,43 @@ export function CaptacaoPage() {
         <div className="space-y-2">
           {daAba.map((lead) => (
             <Card key={lead.ref} variant="elevated">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium flex items-center gap-2 flex-wrap">
-                    {lead.nome}
-                    <Badge tone="accent">{lead.fonte}</Badge>
-                    <Badge tone={STATUS_TONE[lead.status]}>{STATUS_LABEL[lead.status]}</Badge>
-                  </p>
-                  {lead.objetivos && lead.objetivos.length > 0 && (
-                    <p className="text-xs text-text-secondary mt-0.5">Objetivo: {lead.objetivos.join(', ')}</p>
-                  )}
-                  {lead.mensagem && <p className="text-xs text-text-secondary mt-0.5 italic">"{lead.mensagem}"</p>}
-                  <p className="text-[11px] text-text-muted mt-0.5">{lead.telefone} · {tempoRelativo(lead.created_at)}</p>
+              <div className="min-w-0">
+                <p className="text-sm font-medium flex items-center gap-2 flex-wrap">
+                  {lead.nome}
+                  <Badge tone="accent">{lead.fonte}</Badge>
+                  <Badge tone={STATUS_TONE[lead.status]}>{STATUS_LABEL[lead.status]}</Badge>
+                </p>
+                {lead.objetivos && lead.objetivos.length > 0 && (
+                  <p className="text-xs text-text-secondary mt-0.5">Objetivo: {lead.objetivos.join(', ')}</p>
+                )}
+                {lead.mensagem && <p className="text-xs text-text-secondary mt-0.5 italic">"{lead.mensagem}"</p>}
+                <p className="text-[11px] text-text-muted mt-0.5">{lead.telefone} · {tempoRelativo(lead.created_at)}</p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Button variant="ghost" size="sm" iconOnly aria-label="Falar no WhatsApp"
-                    onClick={() => falarNoWhatsApp(lead)}>
-                    <MessageCircle size={16} />
+              {/* Todas as ações num lugar só, na ordem do funil: conversar → converter.
+                  Mudar status à mão ficou só para o que o funil não faz sozinho
+                  (o WhatsApp já move NOVO → EM_CONTATO; converter move para CONVERTIDO). */}
+              <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border flex-wrap">
+                <Button variant="outline" size="sm" onClick={() => falarNoWhatsApp(lead)}>
+                  <span className="flex items-center gap-1.5"><MessageCircle size={14} /> WhatsApp</span>
+                </Button>
+                {(lead.status === 'NOVO' || lead.status === 'EM_CONTATO') && (
+                  <Button size="sm" disabled={converter.isPending} onClick={() => onConverter(lead)}>
+                    <span className="flex items-center gap-1.5"><UserCheck size={14} /> Converter em aluno</span>
                   </Button>
-                  {lead.status !== 'CONVERTIDO' && (
-                    <Button variant="ghost" size="sm" iconOnly aria-label="Converter em aluno"
-                      disabled={converter.isPending}
-                      onClick={() => onConverter(lead)}>
-                      <UserCheck size={16} />
-                    </Button>
-                  )}
-                </div>
+                )}
+                {(lead.status === 'NOVO' || lead.status === 'EM_CONTATO') && (
+                  <Button variant="ghost" size="sm" className="ml-auto"
+                    onClick={() => setStatus.mutate({ ref: lead.ref, status: 'PERDIDO' })}>
+                    <span className="flex items-center gap-1"><X size={14} /> Perdido</span>
+                  </Button>
+                )}
+                {lead.status === 'PERDIDO' && (
+                  <Button variant="ghost" size="sm" className="ml-auto"
+                    onClick={() => setStatus.mutate({ ref: lead.ref, status: 'EM_CONTATO' })}>
+                    <span className="flex items-center gap-1"><RotateCcw size={14} /> Reabrir</span>
+                  </Button>
+                )}
               </div>
-              {/* Mudança de status do funil */}
-              {lead.status !== 'CONVERTIDO' && (
-                <div className="flex gap-1.5 mt-2 pt-2 border-t border-border flex-wrap">
-                  {(['NOVO', 'EM_CONTATO', 'PERDIDO'] as LeadStatus[])
-                    .filter((s) => s !== lead.status)
-                    .map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => setStatus.mutate({ ref: lead.ref, status: s })}
-                        className="px-2.5 py-1 rounded-full text-[11px] font-medium border border-border text-text-secondary hover:border-accent-hover transition-colors inline-flex items-center gap-1"
-                      >
-                        {s === 'PERDIDO' && <X size={11} />}
-                        Marcar {STATUS_LABEL[s].toLowerCase()}
-                      </button>
-                    ))}
-                </div>
-              )}
             </Card>
           ))}
         </div>
