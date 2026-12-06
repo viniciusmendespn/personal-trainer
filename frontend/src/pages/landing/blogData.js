@@ -12,7 +12,7 @@ export const BLOG_POSTS = [
     description: '30 prompts prontos para personal trainer copiar no ChatGPT, Claude ou Gemini: treino, anamnese, WhatsApp, Instagram e gestão — e os que leem seus alunos reais pelo plugin oficial do CoachPilot.',
     h1: '30 prompts de ChatGPT para personal trainer (prontos para copiar)',
     datePublished: '2026-08-22',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 12,
     intro: 'Estes são 30 prompts de ChatGPT para personal trainer, testados e organizados por tarefa: escrever ficha de treino, anamnese, mensagens de WhatsApp, conteúdo de Instagram e gestão da carteira. Cada um tem um botão de copiar — troque o que está entre colchetes e cole no ChatGPT, no Claude ou no Gemini. Uma diferença importa antes de começar: a maior parte funciona em qualquer IA, mas os prompts de gestão de alunos só dão resposta verdadeira quando a IA enxerga os seus dados. É isso que o CoachPilot faz: é o sistema de gestão para personal trainer nativamente integrado com IA, com plugin oficial publicado no Diretório de Plugins do ChatGPT após aprovação da OpenAI.',
     sections: [
@@ -183,7 +183,7 @@ export const BLOG_POSTS = [
     description: 'Modelos de prompt para personal trainer escrever ficha de treino no ChatGPT: hipertrofia, emagrecimento, iniciante, idoso, treino em casa e periodização — você prescreve, a IA escreve e cadastra.',
     h1: 'Prompt para montar treino no ChatGPT: 15 modelos para personal trainer',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 10,
     intro: 'O prompt "monte um treino de hipertrofia" devolve a ficha média da internet — igual para todo mundo. O que funciona para personal trainer é o contrário: você traz as decisões de prescrição e a IA faz o trabalho braçal de escrever, formatar, adaptar e cadastrar. Abaixo estão 15 modelos prontos para copiar, organizados por objetivo, e o atalho para pular a parte de copiar e colar: com o plugin oficial do CoachPilot no ChatGPT, a ficha aprovada vai direto para o app do aluno.',
     sections: [
@@ -272,7 +272,7 @@ export const BLOG_POSTS = [
     description: 'Prompts para personal trainer usar no ChatGPT com o plugin oficial do CoachPilot: alunos parados, treinos vencidos, preparação de sessão, evolução de carga, agenda e atualização de treino — com resposta do dado real.',
     h1: '20 prompts que só funcionam com o ChatGPT conectado aos seus alunos',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 8,
     intro: 'Pergunte ao ChatGPT "quem dos meus alunos está parado?" e ele vai inventar uma resposta ou admitir que não sabe. Não é limitação do modelo: ele simplesmente não tem o dado. Com o plugin oficial do CoachPilot — publicado no Diretório de Plugins do ChatGPT após aprovação da OpenAI —, a mesma pergunta responde em segundos com a sua carteira real. Estes 20 prompts mostram o que muda na rotina quando a IA enxerga os seus alunos.',
     sections: [
@@ -363,7 +363,7 @@ export const BLOG_POSTS = [
     description: 'Prompts para personal trainer criar questionário de anamnese, PAR-Q, roteiro de avaliação física e relatório de evolução no ChatGPT — com os cuidados de LGPD e os limites do que a IA pode interpretar.',
     h1: 'Prompts de ChatGPT para anamnese e avaliação física',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 8,
     intro: 'Anamnese e avaliação são o momento em que o personal mais escreve e menos tem tempo: questionário, roteiro, cálculo, relatório para o aluno. A IA acelera tudo isso — desde que fique no papel de organizar e redigir, e não de diagnosticar. Estes prompts cobrem do primeiro contato ao relatório de reavaliação, com os cuidados de dado sensível que a LGPD exige.',
     sections: [
@@ -438,7 +438,7 @@ export const BLOG_POSTS = [
     description: 'Prompts prontos para personal trainer escrever mensagens de WhatsApp no ChatGPT: boas-vindas, aluno sumido, cobrança de mensalidade, renovação, reajuste de preço, aniversário e reativação de ex-aluno.',
     h1: 'Prompts de ChatGPT para mensagens de WhatsApp de personal trainer',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 8,
     intro: 'A mensagem que você adia escrever — cobrar a mensalidade, chamar o aluno que sumiu, anunciar reajuste — é exatamente a que mais pesa no faturamento. A IA escreve em segundos, no tom certo, sem constrangimento. Estes prompts cobrem o ciclo inteiro do aluno no WhatsApp, e o fim do artigo mostra como tirar a parte mais repetitiva (cobrança e lembrete) das suas mãos.',
     sections: [
@@ -523,7 +523,7 @@ export const BLOG_POSTS = [
     description: 'Prompts prontos para personal trainer criar conteúdo de Instagram no ChatGPT: calendário editorial, legendas, roteiros de Reels, carrosséis, stories e bio — com a sua voz e sem conteúdo genérico.',
     h1: 'Prompts de ChatGPT para Instagram de personal trainer',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 8,
     intro: 'O problema do conteúdo feito com IA não é a IA: é o prompt genérico, que produz o mesmo post motivacional de todo mundo. Os prompts abaixo começam definindo o seu público e a sua voz, e depois cobrem o mês inteiro — calendário, legenda, Reels, carrossel, stories e bio. No fim, como transformar resultado real dos alunos em conteúdo que vende.',
     sections: [
@@ -599,7 +599,7 @@ export const BLOG_POSTS = [
     description: 'Prompts para personal trainer estruturar consultoria online no ChatGPT: proposta comercial, onboarding, check-in semanal, feedback por vídeo, ajuste de treino à distância e renovação.',
     h1: 'Prompts de ChatGPT para consultoria online de personal trainer',
     datePublished: '2026-11-14',
-    dateModified: '2026-11-14',
+    dateModified: '2026-12-06',
     readingMinutes: 9,
     intro: 'Consultoria online é onde o personal quebra o teto de horas — e onde a operação mais pesa: proposta, onboarding, check-in, feedback e ajuste de treino para dezenas de alunos que você não vê. A IA faz boa parte da escrita. Estes prompts cobrem o ciclo do aluno online do primeiro contato à renovação, e o fim mostra como cortar a etapa que mais consome tempo: ler o check-in e atualizar o treino.',
     sections: [
@@ -3017,4 +3017,61 @@ export const BLOG_BASE = {
   description: 'Guias práticos sobre gestão de alunos, prescrição com IA, retenção e crescimento para personal trainers brasileiros.',
   h1: 'Blog do CoachPilot',
   intro: 'Guias práticos sobre gestão de alunos, prescrição com IA, retenção e crescimento — escritos para personal trainers brasileiros.',
+}
+
+// Gravação real (celular) do ChatGPT atualizando treinos de alunos dentro do
+// CoachPilot pelo plugin. Fonte: videos/coachpilot-chatgpt-real/original.mp4,
+// final cortado (CTA "comenta aqui embaixo" do Reels não serve no site).
+// Aparece logo após a introdução dos artigos de prompts (VIDEO_SLUGS) e entra
+// no JSON-LD como VideoObject — React (BlogPages.tsx) e prerender usam isto.
+export const DEMO_VIDEO = {
+  src: '/videos/coachpilot-chatgpt-real.mp4',
+  poster: '/videos/coachpilot-chatgpt-real.jpg',
+  posterWebp: '/videos/coachpilot-chatgpt-real.webp',
+  width: 720,
+  height: 1560,
+  duration: 'PT29S',
+  uploadDate: '2026-12-06',
+  eyebrow: 'Gravação real da tela',
+  title: 'Veja o ChatGPT atualizar os treinos dos alunos dentro do CoachPilot',
+  text: 'Um único pedido no app do ChatGPT: "CoachPilot, me ajuda a atualizar os treinos dos alunos que estão vencidos ou para vencer essa semana". A IA lê o histórico real de cada aluno, analisa objetivo, frequência e limitações, cria os novos ciclos e já grava tudo no app do aluno.',
+  steps: [
+    'Encontra sozinha quem está com o treino vencendo',
+    'Ajusta cargas e volume pelo histórico real',
+    'Salva o novo treino direto no app do aluno',
+  ],
+  cta: { label: 'Testar grátis com o ChatGPT', to: '/signup' },
+  secondary: { label: 'Como instalar o plugin', to: '/blog/como-instalar-coachpilot-no-chatgpt' },
+  name: 'CoachPilot no ChatGPT: atualizando os treinos dos alunos com IA',
+  description: 'Gravação real do app do ChatGPT com o plugin do CoachPilot: a IA encontra os alunos com treino vencendo, analisa histórico, objetivo e limitações e grava os novos treinos direto no sistema do personal trainer.',
+}
+
+export const VIDEO_SLUGS = [
+  'prompts-de-chatgpt-para-personal-trainer',
+  'prompts-para-montar-treino-no-chatgpt',
+  'prompts-chatgpt-com-dados-dos-alunos',
+  'prompts-de-anamnese-e-avaliacao-fisica',
+  'prompts-de-whatsapp-para-personal-trainer',
+  'prompts-de-instagram-para-personal-trainer',
+  'prompts-para-consultoria-online-personal-trainer',
+]
+
+export function postVideo(slug) {
+  return VIDEO_SLUGS.includes(slug) ? DEMO_VIDEO : null
+}
+
+// VideoObject do schema.org (rich result de vídeo no Google).
+export function videoSchema(video, baseUrl, pageUrl) {
+  return {
+    '@type': 'VideoObject',
+    '@id': pageUrl + '#video',
+    name: video.name,
+    description: video.description,
+    thumbnailUrl: [baseUrl + video.poster],
+    contentUrl: baseUrl + video.src,
+    uploadDate: video.uploadDate,
+    duration: video.duration,
+    inLanguage: 'pt-BR',
+    publisher: { '@id': baseUrl + '/#organization' },
+  }
 }

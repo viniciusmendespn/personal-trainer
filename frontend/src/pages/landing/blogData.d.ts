@@ -25,6 +25,33 @@ export type BlogPost = {
   related: { label: string; to: string }[]
 }
 
+export type DemoVideo = {
+  src: string
+  poster: string
+  posterWebp: string
+  width: number
+  height: number
+  duration: string
+  uploadDate: string
+  eyebrow: string
+  title: string
+  text: string
+  steps: string[]
+  cta: { label: string; to: string }
+  secondary: { label: string; to: string }
+  name: string
+  description: string
+}
+
+export declare const DEMO_VIDEO: DemoVideo
+export declare const VIDEO_SLUGS: string[]
+export declare function postVideo(slug: string): DemoVideo | null
+export declare function videoSchema(
+  video: DemoVideo,
+  baseUrl: string,
+  pageUrl: string,
+): object
+
 export declare const BLOG_POSTS: BlogPost[]
 export declare const BLOG_BASE: {
   path: string

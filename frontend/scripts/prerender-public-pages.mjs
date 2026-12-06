@@ -20,7 +20,12 @@ import {
   WIDGET_KINDS,
   allPublicPaths,
 } from '../src/pages/landing/publicSeoData.js'
-import { BLOG_POSTS, BLOG_BASE } from '../src/pages/landing/blogData.js'
+import {
+  BLOG_POSTS,
+  BLOG_BASE,
+  postVideo,
+  videoSchema,
+} from '../src/pages/landing/blogData.js'
 import { blogPresentation } from '../src/pages/landing/blogPresentation.js'
 import { MEDIA_KIT } from '../src/pages/landing/mediaKitData.js'
 
@@ -167,8 +172,22 @@ function renderCallout(c) {
   return `<aside><p><strong>${escapeHtml(c.title)}</strong></p><p>${inline(c.text)}</p>${cta}</aside>`
 }
 
+// Espelha DemoVideoBlock de BlogPages.tsx.
+function renderDemoVideo(v) {
+  const steps = v.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')
+  return `<section>
+        <video src="${v.src}" poster="${v.poster}" width="${v.width}" height="${v.height}" preload="none" controls playsinline style="width:260px;max-width:100%;height:auto;border-radius:16px;background:#000"></video>
+        <p><strong>${escapeHtml(v.eyebrow)}</strong></p>
+        <h2>${escapeHtml(v.title)}</h2>
+        <p>${escapeHtml(v.text)}</p>
+        <ul>${steps}</ul>
+        <p><a href="${v.cta.to}">${escapeHtml(v.cta.label)}</a> · <a href="${v.secondary.to}">${escapeHtml(v.secondary.label)}</a></p>
+      </section>`
+}
+
 function renderBlogPostContent(post) {
   const cover = blogPresentation(post.slug)
+  const video = postVideo(post.slug)
   let promptN = 1
   const sections = post.sections
     .map((s) => {
@@ -199,6 +218,7 @@ function renderBlogPostContent(post) {
       <img src="${cover.image}" alt="${escapeHtml(cover.alt)}" width="1536" height="1024" style="width:100%;height:auto;border-radius:8px" />
       <p>Publicado em ${formatDate(post.datePublished)} · ${post.readingMinutes} min de leitura</p>
       <p>${escapeHtml(post.intro)}</p>
+      ${video ? renderDemoVideo(video) : ''}
       ${sections}
       ${faqs}
       ${related}
@@ -583,6 +603,8 @@ function postSchema(post) {
       ],
     },
   ]
+  const video = postVideo(post.slug)
+  if (video) graph.push(videoSchema(video, BASE_URL, canonical))
   if (post.faqs.length) {
     graph.push({
       '@type': 'FAQPage',

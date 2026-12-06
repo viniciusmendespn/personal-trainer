@@ -7,6 +7,8 @@ import {
   Search,
   ChevronRight,
   BookOpen,
+  Play,
+  Check,
 } from 'lucide-react'
 import LandingFooter from './LandingFooter'
 import LandingNavbar from './LandingNavbar'
@@ -15,8 +17,67 @@ import { blogPresentation, BLOG_CATEGORIES } from './blogPresentation.js'
 import './public-site.css'
 import { renderInline, ProseList, ProseTable, ProsePrompts, ProseCallout } from './prose'
 import { BASE_URL } from './publicSeoData.js'
-import { BLOG_POSTS, BLOG_BASE } from './blogData.js'
-import type { BlogPost } from './blogData.js'
+import { BLOG_POSTS, BLOG_BASE, postVideo, videoSchema } from './blogData.js'
+import type { BlogPost, DemoVideo } from './blogData.js'
+
+// Vídeo real do CoachPilot no ChatGPT. preload="none": nada é baixado até o play,
+// então a página continua leve (só o poster entra, e com loading lazy).
+function DemoVideoBlock({ video }: { video: DemoVideo }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
+  return (
+    <section className="cp-demo-video" aria-labelledby="demo-video-title">
+      <div className="cp-demo-video-player">
+        <video
+          ref={ref}
+          src={video.src}
+          poster={video.poster}
+          width={video.width}
+          height={video.height}
+          preload="none"
+          playsInline
+          controls={playing}
+          onPlay={() => setPlaying(true)}
+          aria-label={video.name}
+        />
+        {!playing && (
+          <button
+            type="button"
+            className="cp-demo-video-play"
+            onClick={() => {
+              setPlaying(true)
+              void ref.current?.play()
+            }}
+            aria-label="Assistir ao vídeo"
+          >
+            <Play size={26} fill="currentColor" />
+            <span>Assistir · 29s</span>
+          </button>
+        )}
+      </div>
+      <div className="cp-demo-video-copy">
+        <p className="cp-demo-video-eyebrow">{video.eyebrow}</p>
+        <h2 id="demo-video-title">{video.title}</h2>
+        <p>{video.text}</p>
+        <ul>
+          {video.steps.map((step) => (
+            <li key={step}>
+              <Check size={15} /> {step}
+            </li>
+          ))}
+        </ul>
+        <div className="cp-demo-video-actions">
+          <Link className="cp-button" to={video.cta.to}>
+            {video.cta.label} <ArrowRight size={14} />
+          </Link>
+          <Link className="cp-demo-video-secondary" to={video.secondary.to}>
+            {video.secondary.label}
+          </Link>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 // Numeração contínua dos prompts entre seções ("30 prompts" = 1..30 no artigo todo).
 function promptStart(post: BlogPost, index: number) {
@@ -180,6 +241,8 @@ function useBlogMeta(
         },
         publisher: { '@id': `${BASE_URL}/#organization` },
       })
+      const video = postVideo(post.slug)
+      if (video) graph.push(videoSchema(video, BASE_URL, canonical))
       if (post.faqs.length > 0) {
         graph.push({
           '@type': 'FAQPage',
@@ -407,6 +470,7 @@ export function BlogPostPage() {
   }, [slug])
   if (!post) return <Navigate to="/blog" replace />
   const visual = blogPresentation(post.slug)
+  const video = postVideo(post.slug)
   const related = BLOG_POSTS.filter(
     (item) =>
       item.slug !== post.slug &&
@@ -466,6 +530,7 @@ export function BlogPostPage() {
                 fetchPriority="high"
               />
               <p>{post.intro}</p>
+              {video && <DemoVideoBlock video={video} />}
               <details className="cp-mobile-toc">
                 <summary>Neste artigo</summary>
                 <nav
