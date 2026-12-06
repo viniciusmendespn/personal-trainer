@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Trophy, TrendingUp, Activity, BarChart3, CalendarCheck, FileDown, MessageSquareDot, MessageCircle, Zap } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, ReferenceLine,
+  CartesianGrid, ReferenceLine, ComposedChart, Line,
 } from 'recharts'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAluno } from '../hooks/useAlunos'
@@ -11,7 +11,7 @@ import { useExerciciosAlunoHistorico, useEvolucaoPorChave, useResumo } from '../
 import { Card, Spinner, StatCard, Badge, EmptyState, Button, SearchableSelect, useToast } from '../components/ui'
 import { ExercicioFeedCard } from '../components/exercicio/ExercicioFeedCard'
 import { RecordesList } from '../components/evolucao/RecordesList'
-import { VolumeGruposChart } from '../components/evolucao/VolumeGruposChart'
+import { VolumeGruposChart, LegendaGrafico } from '../components/evolucao/VolumeGruposChart'
 import { evolucaoApi } from '../api/evolucao'
 import { fmtScoreValor } from '../utils/wod'
 import { PostComposer } from '../components/exercicio/PostComposer'
@@ -131,12 +131,16 @@ export function AlunoEvolucaoPage() {
     ? fmtScoreValor(exSel?.formato, v)
     : tipoEvo === 'PERFORMANCE' ? `${v} ${unidadePerf}`.trimEnd() : `${v} ${exSel?.unidade_carga ?? 'kg'}`
 
-const chartData = (evo?.serie ?? [])
+  const chartData = (evo?.serie ?? [])
     .filter((p) => (tipoEvo === 'PERFORMANCE' ? p.metrica_max != null : p.carga_max != null))
     .map((p) => ({
       data: new Date(p.data).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
       valor: tipoEvo === 'PERFORMANCE' ? p.metrica_max : p.carga_max,
+      pse: p.pse ?? null,
     }))
+  // PSE vira um segundo traço (eixo 0-10 à direita), igual ao app do aluno. WOD não pede PSE;
+  // exercício sem nenhuma PSE registrada fica com o gráfico de sempre.
+  const temPse = !isWod && chartData.some((p) => p.pse != null)
 
   const pontosIrm = tipoEvo === 'FORCA'
     ? (evo?.serie ?? [])
@@ -244,7 +248,7 @@ const chartData = (evo?.serie ?? [])
                       </Badge>
                     </div>
                     <ResponsiveContainer width="100%" height={240}>
-                      <AreaChart data={chartData} margin={{ top: 5, right: 10, bottom: 5, left: -20 }}>
+                      <ComposedChart data={chartData} margin={{ top: 5, right: temPse ? 0 : 10, bottom: 5, left: -20 }}>
                         <defs>
                           <linearGradient id="cargaGradient" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.4} />
@@ -254,25 +258,54 @@ const chartData = (evo?.serie ?? [])
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                         <XAxis dataKey="data" tick={axisTick} stroke="var(--color-border-strong)" />
                         <YAxis
+                          yAxisId="carga"
                           tick={axisTick}
                           stroke="var(--color-border-strong)"
                         />
+                        {temPse && (
+                          <YAxis
+                            yAxisId="pse"
+                            orientation="right"
+                            domain={[0, 10]}
+                            ticks={[0, 5, 10]}
+                            width={24}
+                            tick={axisTick}
+                            stroke="var(--color-border-strong)"
+                          />
+                        )}
                         <Tooltip
                           contentStyle={chartTip}
-                          formatter={(v: number) => [
-                            fmtValor(v),
-                            isWod ? 'Score' : tipoEvo === 'PERFORMANCE' ? (unidadePerf || 'Métrica') : (exSel?.unidade_carga ?? 'kg'),
-                          ]}
+                          formatter={(v: number, _n: string, item: { dataKey?: string | number }) =>
+                            item.dataKey === 'pse'
+                              ? [`${v}/10`, 'PSE']
+                              : [
+                                  fmtValor(v),
+                                  isWod ? 'Score' : tipoEvo === 'PERFORMANCE' ? (unidadePerf || 'Métrica') : (exSel?.unidade_carga ?? 'kg'),
+                                ]}
                         />
                         {tipoEvo === 'FORCA' && !isNaN(prescrita) && (
-                          <ReferenceLine y={prescrita} stroke="var(--color-text-muted)" strokeDasharray="4 4"
+                          <ReferenceLine yAxisId="carga" y={prescrita} stroke="var(--color-text-muted)" strokeDasharray="4 4"
                             label={{ value: `prescrita ${prescrita}`, fill: 'var(--color-text-muted)', fontSize: 11, position: 'insideTopRight' }} />
                         )}
-                        <Area type="monotone" dataKey="valor" stroke="var(--color-accent)" strokeWidth={2.5}
+                        <Area yAxisId="carga" type="monotone" dataKey="valor" stroke="var(--color-accent)" strokeWidth={2.5}
                           fill="url(#cargaGradient)" dot={{ r: 3, fill: 'var(--color-accent)' }}
                           name={tipoEvo === 'PERFORMANCE' ? (unidadePerf || 'Métrica') : 'Carga (kg)'} />
-                      </AreaChart>
+                        {temPse && (
+                          // Sessão sem PSE ("não sei dizer") fica sem ponto; a linha atravessa o vão.
+                          <Line yAxisId="pse" type="monotone" dataKey="pse" stroke="var(--color-energy)" strokeWidth={2}
+                            strokeDasharray="4 3" connectNulls dot={{ r: 2.5, fill: 'var(--color-energy)', strokeWidth: 0 }} />
+                        )}
+                      </ComposedChart>
                     </ResponsiveContainer>
+                    {temPse && (
+                      <LegendaGrafico
+                        className="mt-2"
+                        itens={[
+                          { nome: tipoEvo === 'PERFORMANCE' ? (unidadePerf || 'Métrica') : 'Carga', cor: 'var(--color-accent)' },
+                          { nome: 'Esforço (PSE 0-10)', cor: 'var(--color-energy)', tracejado: true },
+                        ]}
+                      />
+                    )}
                   </Card>
                   {pontosIrm.length > 0 && (
                     <Card variant="elevated" className="mt-4">
