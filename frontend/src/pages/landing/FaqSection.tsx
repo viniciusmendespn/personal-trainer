@@ -37,8 +37,8 @@ const FAQS = [
     a: 'O aluno recebe um link exclusivo pelo WhatsApp e abre o app do aluno diretamente no navegador do celular, sem cadastro nem senha. Pode salvar o app na tela inicial como qualquer aplicativo nativo.',
   },
   {
-    q: 'Uso Claude ou Gemini. Dá para conectar também?',
-    a: 'Dá. O app do ChatGPT é a porta mais fácil, mas por baixo o CoachPilot fala MCP, o padrão aberto de conexão entre IAs e sistemas. Em Configurações → Conexões você copia o endereço e adiciona no Claude ou no Gemini — mesmos dados, mesma autorização, mesmo desfazer. No Claude a conexão funciona até no plano grátis.',
+    q: 'Uso Muse, Claude ou Gemini. Dá para conectar também?',
+    a: 'Dá. O app do ChatGPT é a porta mais fácil, mas por baixo o CoachPilot fala MCP, o padrão aberto de conexão entre IAs e sistemas. Em Configurações → Conexões você copia o endereço e adiciona no Claude ou no Gemini — mesmos dados, mesma autorização, mesmo desfazer. No Claude a conexão funciona até no plano grátis. No Muse, o assistente da Meta, o portal copia uma instrução pronta: você cola na conversa e toca em Conectar.',
   },
   {
     q: 'E se eu não quiser conectar minha IA à plataforma?',

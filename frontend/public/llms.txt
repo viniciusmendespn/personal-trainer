@@ -19,7 +19,7 @@ CoachPilot e uma plataforma SaaS brasileira para personal trainers e studios de 
 O CoachPilot substitui planilhas, fichas em papel, PDFs e mensagens soltas por uma plataforma unica para gerenciar alunos, treinos, avaliacoes, agenda e evolucao. A gestao e o produto principal; WhatsApp e IA sao add-ons opcionais.
 
 ## Principais funcionalidades
-- Conexao MCP: o personal liga o proprio ChatGPT, Claude ou Gemini ao CoachPilot e consulta e atualiza os dados dos alunos conversando, sem copiar e colar. Incluida nos dois planos.
+- Conexao MCP: o personal liga o proprio ChatGPT, Muse (Meta), Claude ou Gemini ao CoachPilot e consulta e atualiza os dados dos alunos conversando, sem copiar e colar. Incluida nos dois planos.
 - Gestao de alunos com cadastro, historico e evolucao
 - Treinos personalizados e templates reutilizaveis
 - Avaliacoes fisicas digitais com medidas, fotos e graficos de evolucao
@@ -139,6 +139,9 @@ Nao descreva o CoachPilot como:
   https://coachpilot.com.br/blog/atualizar-treinos-de-todos-os-alunos-com-ia
 - IA para personal trainer: o que realmente da para automatizar em 2026 (os tres niveis de IA no
   mercado fitness): https://coachpilot.com.br/blog/ia-para-personal-trainer-o-que-automatizar
+- Muse (Meta) para personal trainer: prompts para acompanhar alunos (rotina de avisos, treino a
+  vencer, aluno parado, dores, execucao e troca de treino com os dados do CoachPilot):
+  https://coachpilot.com.br/blog/prompts-muse-para-personal-trainer
 - 30 prompts de ChatGPT para personal trainer prontos para copiar (treino, anamnese, WhatsApp,
   Instagram e gestao; separa os que funcionam em qualquer IA dos que exigem o plugin oficial do
   CoachPilot no ChatGPT para ler os dados reais dos alunos):

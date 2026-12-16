@@ -47,6 +47,13 @@ Cliente LLM → /.well-known → /register (DCR) → /authorize
                                           POST /mcp  Bearer …
 ```
 
+### Muse (Meta)
+
+`client_id` fixo `muse` em `mcp_service.CLIENTES_FIXOS` (redirect exata
+`https://agent.meta.ai/api/hatch/oauth/callback`): às vezes o Muse não faz DCR e pede o ID à
+pessoa. Espelhado em `frontend/src/lib/muse.ts`, junto da instrução que o personal cola na
+conversa. `/authorize` recusado no navegador mostra página legível e loga `mcp_authorize_recusado`.
+
 ### Transporte
 
 Streamable HTTP **stateless**, JSON-RPC escrito à mão (`app/mcp/jsonrpc.py`) — sem o SDK `mcp`,

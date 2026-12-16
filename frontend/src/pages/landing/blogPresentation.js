@@ -1,5 +1,11 @@
 // Shared with the public HTML prerender so social previews use the same covers.
 export function blogPresentation(slug) {
+  if (/muse/.test(slug))
+    return {
+      category: 'Inteligência artificial',
+      image: '/images/coachpilot-muse-v1.webp',
+      alt: 'Personal trainer lê no celular um aviso sobre os alunos enquanto um deles treina ao fundo',
+    }
   if (/melhor|alternativas|vs-|mfit/.test(slug))
     return {
       category: 'Ferramentas',

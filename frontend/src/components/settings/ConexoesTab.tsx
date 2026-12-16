@@ -3,6 +3,8 @@ import { Plug, Copy, Trash2, Sparkles, ExternalLink } from 'lucide-react'
 import { mcpApi, type McpConexao } from '../../api/mcp'
 import { useMcpConexoes, MCP_CONEXOES_KEY } from '../../hooks/useMcpConexoes'
 import { CHATGPT_APP_URL } from '../../lib/links'
+import { MCP_URL_PADRAO, instrucaoConectarMuse } from '../../lib/muse'
+import { CopiarMuse } from '../CopiarMuse'
 import { Badge, Button, Card, EmptyState, Spinner, useToast, useConfirm } from '../ui'
 
 function quando(iso?: string | null): string {
@@ -12,7 +14,7 @@ function quando(iso?: string | null): string {
 }
 
 /**
- * Conexões com ChatGPT, Claude e Gemini (servidor MCP).
+ * Conexões com ChatGPT, Muse, Claude e Gemini (servidor MCP).
  *
  * Revogar aqui derruba a conexão: o refresh token para na hora e o access token em uso
  * expira em até 15 minutos.
@@ -44,7 +46,7 @@ export function ConexoesTab() {
     if (ok) revogar.mutate(c.conn_id)
   }
 
-  const url = data?.server_url || 'https://mcp.coachpilot.com.br/mcp'
+  const url = data?.server_url || MCP_URL_PADRAO
 
   return (
     <div className="space-y-4">
@@ -53,7 +55,7 @@ export function ConexoesTab() {
           <Sparkles size={18} className="mt-0.5 text-accent-hover shrink-0" />
           <div>
             <p className="text-text font-medium">
-              Converse com seus dados no ChatGPT, Claude ou Gemini
+              Converse com seus dados no ChatGPT, Muse, Claude ou Gemini
             </p>
             <p className="text-sm text-text-secondary mt-1">
               Pergunte em português — <em>“quem não treina há mais de 10 dias?”</em>, <em>“monta o
@@ -63,8 +65,8 @@ export function ConexoesTab() {
           </div>
         </div>
 
-        {/* Dois caminhos, lado a lado: o app pronto e o endereço para colar. */}
-        <div className="grid gap-3 sm:grid-cols-2 mt-4">
+        {/* Três caminhos: o app pronto, a instrução para colar no Muse e o endereço do conector. */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-4">
           <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 flex flex-col">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-text">ChatGPT</span>
@@ -81,6 +83,24 @@ export function ConexoesTab() {
                 </span>
               </Button>
             </a>
+          </div>
+
+          <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 flex flex-col">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-text">Muse</span>
+              <Badge tone="success">novo</Badge>
+            </div>
+            <p className="text-xs text-text-secondary mt-1.5 flex-1">
+              O assistente da Meta. Copie a instrução, cole na conversa e toque em Conectar. Se ele
+              pedir o “ID do cliente”, digite <strong>muse</strong>.
+            </p>
+            <CopiarMuse url={url} className="w-full mt-3" />
+            <details className="mt-2 text-xs text-text-secondary">
+              <summary className="cursor-pointer py-1">Ver a instrução</summary>
+              <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded bg-white/5 p-2 font-sans">
+                {instrucaoConectarMuse(url)}
+              </pre>
+            </details>
           </div>
 
           <div className="rounded-xl border border-border bg-white/[0.02] p-4 flex flex-col">
@@ -112,7 +132,7 @@ export function ConexoesTab() {
         <EmptyState
           icon={<Plug size={28} />}
           title="Nenhum aplicativo conectado"
-          description="Quando você autorizar o ChatGPT, o Claude ou o Gemini, ele aparece aqui."
+          description="Quando você autorizar o ChatGPT, o Muse, o Claude ou o Gemini, ele aparece aqui."
           action={(
             <a href={CHATGPT_APP_URL} target="_blank" rel="noopener noreferrer">
               <Button>

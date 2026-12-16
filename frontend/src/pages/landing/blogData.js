@@ -178,6 +178,171 @@ export const BLOG_POSTS = [
     ],
   },
   {
+    slug: 'prompts-muse-para-personal-trainer',
+    title: 'Muse para personal trainer: 22 prompts para acompanhar alunos (2026)',
+    description: '22 prompts para usar o Muse, da Meta, como personal trainer: rotina de avisos, treino a vencer, aluno parado, dores, execução e troca de treino com os dados do CoachPilot.',
+    h1: 'Muse para personal trainer: 22 prompts para acompanhar seus alunos',
+    datePublished: '2026-12-16',
+    dateModified: '2026-12-16',
+    readingMinutes: 11,
+    intro: 'O Muse é o agente pessoal de IA da Meta, disponível no Brasil desde 3 de dezembro de 2026. Conectado ao CoachPilot, ele consulta seus alunos na hora combinada e manda um resumo: treino perto de vencer, aluno parado, relato de dor, carga que não sobe. Este guia traz 22 prompts para copiar, o passo a passo da conexão e os limites que você precisa conhecer. A decisão sobre o treino continua sendo sua.',
+    sections: [
+      {
+        h2: 'O que o Muse faz por um personal trainer',
+        paragraphs: [
+          'Acompanhar bem 5 alunos é fácil. Com 30, o treino da Marina vence sem ninguém perceber e o comentário do Rafael sobre o ombro fica perdido no histórico. O dado estava lá. Faltou alguém olhar no dia certo.',
+          'É esse o papel do Muse. Segundo a [Meta](https://about.fb.com/br/news/2026/12/muse-o-agente-pessoal-de-ia-da-meta-chega-ao-brasil/), ele continua trabalhando depois que você fecha o aplicativo e volta a falar com você quando algo muda ou quando precisa de aprovação. Sozinho, porém, ele não sabe quem são os seus alunos. O CoachPilot entrega esses dados, com a sua autorização.',
+        ],
+        table: {
+          headers: ['O que você quer saber', 'O que o Muse consulta no CoachPilot'],
+          rows: [
+            ['Quem está com treino vencido', 'O resumo da carteira, com todos os alunos de uma vez'],
+            ['Quem tem treino perto de vencer', 'A data final do programa, aluno por aluno'],
+            ['Quem parou de treinar', 'A data da última sessão de cada aluno'],
+            ['O que o aluno executou', 'Sessões feitas, com cargas e repetições registradas'],
+            ['Quem relatou dor', 'Os relatos de dor e as dúvidas enviadas pelo app do aluno'],
+            ['Quem pode precisar de um treino novo', 'Vencimento, frequência, evolução das cargas e relatos, juntos'],
+          ],
+        },
+      },
+      {
+        h2: 'Como conectar o Muse ao CoachPilot',
+        paragraphs: ['Você faz isso uma vez. O portal já entrega a instrução pronta, então não precisa entender de conector nem de configuração.'],
+        list: [
+          'No CoachPilot, abra Configurações → Conexões.',
+          'No cartão do Muse, toque em "Copiar instrução e abrir o Muse".',
+          'Cole o texto na conversa do Muse e envie.',
+          'Toque no botão Conectar que ele mostrar. Se ele pedir o "ID do cliente", digite muse.',
+          'Entre na sua conta do CoachPilot e escolha a permissão: só leitura, ou leitura e escrita de treinos.',
+          'Teste com uma pergunta de resposta conhecida, como "quantos alunos ativos eu tenho?".',
+        ],
+        callout: {
+          title: 'Ainda não usa o CoachPilot?',
+          text: 'O plano grátis atende até 3 alunos, sem prazo e sem cartão, e já inclui a conexão. É suficiente para testar os prompts deste artigo com alunos reais.',
+          cta: { label: 'Criar conta grátis', to: '/signup' },
+        },
+      },
+      {
+        h2: 'Prompts para criar a rotina de avisos',
+        paragraphs: [
+          'Comece por aqui. O Muse permite agendar tarefas que se repetem, e o resultado chega como mensagem na conversa. Diga o dia, a hora e o que conta como alerta.',
+          'O aviso sai no horário marcado, não no instante em que o aluno registra alguma coisa. Se você atende cedo, agende para antes da primeira aula.',
+        ],
+        prompts: [
+          '"Toda segunda-feira, às 7h, consulte o CoachPilot e me mande um resumo da carteira: alunos com treino vencido, alunos sem treinar há mais de 10 dias e minha agenda da semana. Comece pelo que é mais urgente."',
+          '"Todo dia útil, às 6h30, veja minha agenda do dia no CoachPilot. Para cada aluno agendado, me diga em até 3 linhas o que ele fez na última sessão, se relatou dor e o que pede a anamnese."',
+          '"Toda sexta-feira, às 17h, confira no CoachPilot a data final do treino de cada aluno ativo e me avise quem vence nos próximos 10 dias. Se não houver ninguém, diga apenas que está tudo em dia."',
+          '"Todo dia, às 20h, percorra meus alunos ativos e me avise se houver relato de dor novo desde ontem. Mostre o nome, a data e o que a pessoa escreveu. Não sugira diagnóstico."',
+          '"Liste as rotinas do CoachPilot que você tem agendadas, com dia, hora e o que cada uma confere."',
+        ],
+      },
+      {
+        h2: 'Prompts para treinos vencidos e perto de vencer',
+        paragraphs: [
+          'Treino vencido é uma das falhas mais fáceis de evitar. Para o Muse enxergar o vencimento, o programa precisa ter data final no CoachPilot. Vale preencher esse campo sempre que criar um ciclo.',
+        ],
+        prompts: [
+          '"Quais alunos ativos estão sem treino vigente no CoachPilot? Mostre também quando cada um treinou pela última vez."',
+          '"Confira a data final do programa de cada aluno ativo e monte uma tabela com nome, data de vencimento e dias restantes. Ordene por quem vence primeiro."',
+          '"Quais alunos ativos têm programa sem data de vencimento? Quero definir uma data para cada um."',
+          '"O treino da [aluna] vence nesta semana. Resuma o ciclo: quantas sessões ela fez, em quais exercícios a carga subiu, em quais parou e o que ela relatou."',
+        ],
+      },
+      {
+        h2: 'Prompts para acompanhar treinos e execução',
+        paragraphs: [
+          'Aqui o Muse trabalha com o que o aluno registrou no app: sessões, cargas e repetições. Ele não vê o vídeo nem corrige a postura. Serve para você chegar à aula já sabendo onde olhar.',
+        ],
+        prompts: [
+          '"Mostre as últimas 5 sessões do [aluno] e aponte diferenças entre o que foi prescrito e o que ele registrou."',
+          '"Como evoluiu o agachamento da [aluna] nas últimas 8 semanas? Quero carga, repetições e volume, com as datas."',
+          '"Em quais exercícios do treino atual o [aluno] está há 4 semanas ou mais sem aumentar carga nem repetições?"',
+          '"Entre os alunos ativos, quem treinou menos nas últimas 2 semanas do que costuma treinar? Mostre a média semanal e a frequência atual."',
+        ],
+      },
+      {
+        h2: 'Prompts para dores e restrições',
+        paragraphs: [
+          'Use o Muse para não deixar relato passar. Ele reúne o que o aluno escreveu, a anamnese e os exercícios do programa. Avaliar a dor e decidir se é caso de encaminhar a um médico ou fisioterapeuta é trabalho seu.',
+        ],
+        prompts: [
+          '"Percorra meus alunos ativos e liste os relatos de dor ainda sem resposta no CoachPilot, do mais recente para o mais antigo."',
+          '"O [aluno] relatou dor no ombro. Mostre o relato, o que a anamnese diz sobre ombro e quais exercícios do treino atual envolvem essa articulação. Não altere nada."',
+          '"Compare a anamnese da [aluna] com o treino atual e me diga se algum exercício merece a minha revisão. Explique o motivo em uma linha para cada um."',
+        ],
+      },
+      {
+        h2: 'Prompts para saber quem precisa trocar de treino',
+        paragraphs: [
+          'Não existe um prazo único para trocar de treino. Defina os seus sinais e peça ao Muse para procurar por eles. No primeiro prompt abaixo, os números são um ponto de partida. Troque pelos critérios que você usa.',
+        ],
+        prompts: [
+          '"Analise meus alunos ativos e aponte quem pode precisar de um treino novo. Considere estes sinais: programa vencido ou a 7 dias de vencer, 3 ou mais exercícios sem evolução há 4 semanas, relato de dor recente ou queda de frequência. Para cada aluno, mostre os sinais encontrados e as datas. Não monte treino ainda."',
+          '"Para a [aluna], prepare uma proposta de ajuste do treino. Antes, leia o guia de prescrição do CoachPilot, a ficha dela, o programa atual e a minha biblioteca de exercícios. Mantenha o que está evoluindo, explique cada troca e me mostre tudo antes de aplicar."',
+          '"Escreva o novo ciclo do [aluno] com estas decisões minhas: [divisão], [faixa de repetições], [progressão] e duração de [semanas]. Use os vídeos da minha biblioteca, valide o programa e espere o meu sim para gravar."',
+          '"Aprovado. Aplique o treino da [aluna] no CoachPilot e confirme a data de início e a de vencimento."',
+        ],
+      },
+      {
+        h2: 'Prompts para falar com o aluno',
+        paragraphs: [
+          'Com o contexto em mãos, o Muse também ajuda a escrever. Leia antes de enviar: a mensagem sai com o seu nome.',
+        ],
+        prompts: [
+          '"Escreva uma mensagem curta de WhatsApp para a [aluna], que está há [número] dias sem treinar. Cite a última evolução dela, sem cobrança, e proponha um horário livre da minha agenda. Só escreva, não envie."',
+          '"Faça um resumo da evolução do [aluno] nos últimos 3 meses em linguagem simples, para eu mandar para ele. Use só dados do CoachPilot e deixe de fora o que não estiver registrado."',
+        ],
+      },
+      {
+        h2: 'Por onde começar',
+        paragraphs: [
+          'Se quiser testar um só, use o prompt número 1, o resumo de segunda-feira. Na semana seguinte, ajuste o horário e o que conta como urgente. É melhor receber um resumo curto que você lê do que cinco avisos que você ignora.',
+          'Com muitos alunos, as consultas de vencimento, dor e evolução demoram mais, porque o Muse abre um aluno de cada vez. Se a resposta vier incompleta, peça em blocos de 10 alunos.',
+        ],
+      },
+      {
+        h2: 'Segurança: o que o Muse pode e não pode fazer',
+        paragraphs: [
+          'A conexão alcança somente os alunos da sua conta, e você escolhe a permissão. Na dúvida, comece com a opção só leitura.',
+        ],
+        list: [
+          'Com permissão de escrita, ele altera o treino de um aluno por vez. O CoachPilot avisa no portal e guarda a versão anterior por 7 dias, caso você queira desfazer.',
+          'Ele não apaga aluno e não mexe em cobrança nem no seu plano.',
+          'O que você consultar é enviado ao Muse, inclusive anamnese e relatos de dor. São dados de saúde: avise seus alunos, tenha o consentimento deles e conecte só se concordar com as condições da Meta.',
+          'Para cortar o acesso, use Revogar em Configurações → Conexões.',
+          'Como toda IA, ele pode errar. Confira os dados antes de mudar um treino.',
+        ],
+      },
+      {
+        h2: 'Muse ou ChatGPT: qual usar com o CoachPilot?',
+        paragraphs: [
+          'Os dois consultam os mesmos dados. A diferença está no jeito de usar, e você pode conectar ambos.',
+        ],
+        table: {
+          headers: ['', 'Muse', 'ChatGPT'],
+          rows: [
+            ['Como conecta', 'Cola a instrução copiada do portal', 'Instala o plugin do CoachPilot no diretório'],
+            ['Onde usa', 'App do Muse, muse.ai e WhatsApp', 'App e site do ChatGPT'],
+            ['Para que escolher', 'Rotina de avisos no dia a dia', 'Ficha visual do aluno dentro da conversa'],
+            ['Custo da conexão no CoachPilot', 'Grátis nos dois planos', 'Grátis nos dois planos'],
+          ],
+        },
+      },
+    ],
+    faqs: [
+      { q: 'O que é o Muse?', a: 'É o agente pessoal de IA da Meta, empresa dona do WhatsApp e do Instagram. Está disponível em português no Brasil desde 3 de dezembro de 2026, no iOS, no Android, em muse.ai e em conversa pelo WhatsApp.' },
+      { q: 'O Muse avisa sozinho quando o treino de um aluno vai vencer?', a: 'Sim, se você criar a rotina. Conecte o CoachPilot e peça, por exemplo, para conferir os vencimentos toda sexta-feira às 17h. O aviso chega no horário marcado, e o programa do aluno precisa ter data final.' },
+      { q: 'O Muse troca o treino do aluno sem eu ver?', a: 'Com a permissão só leitura, ele não altera nada. Com a de escrita, a instrução do CoachPilot pede que ele mostre a proposta e espere o seu sim. Toda alteração gera aviso no portal e pode ser desfeita por 7 dias.' },
+      { q: 'O Muse corrige a execução dos exercícios?', a: 'Não por essa conexão. Ele lê as sessões, cargas e repetições que o aluno registrou no app e aponta o que fugiu do previsto. A avaliação do movimento continua com você.' },
+      { q: 'Preciso pagar para usar o Muse com o CoachPilot?', a: 'A conexão é gratuita no CoachPilot, inclusive no plano para até 3 alunos. O uso do Muse segue os limites e preços definidos pela Meta, que podem mudar.' },
+    ],
+    related: [
+      { label: '30 prompts de ChatGPT para personal trainer', to: '/blog/prompts-de-chatgpt-para-personal-trainer' },
+      { label: 'IA para personal trainer: o que automatizar', to: '/blog/ia-para-personal-trainer-o-que-automatizar' },
+      { label: 'ChatGPT e dados de alunos: é seguro?', to: '/blog/chatgpt-dados-alunos-personal-trainer-seguranca' },
+    ],
+  },
+  {
     slug: 'prompts-para-montar-treino-no-chatgpt',
     title: 'Prompt para montar treino no ChatGPT: 15 modelos para personal trainer',
     description: 'Modelos de prompt para personal trainer escrever ficha de treino no ChatGPT: hipertrofia, emagrecimento, iniciante, idoso, treino em casa e periodização — você prescreve, a IA escreve e cadastra.',
@@ -355,6 +520,7 @@ export const BLOG_POSTS = [
       { label: '30 prompts de ChatGPT para personal trainer', to: '/blog/prompts-de-chatgpt-para-personal-trainer' },
       { label: 'Gerenciar alunos e treinos pelo ChatGPT', to: '/blog/gerenciar-alunos-e-treinos-pelo-chatgpt' },
       { label: 'Como instalar o CoachPilot no ChatGPT', to: '/blog/como-instalar-coachpilot-no-chatgpt' },
+      { label: 'Muse para personal trainer: prompts para acompanhar alunos', to: '/blog/prompts-muse-para-personal-trainer' },
     ],
   },
   {
@@ -1586,7 +1752,7 @@ export const BLOG_POSTS = [
     description: 'Tutorial de conexão do CoachPilot com a sua IA: requisitos por provedor, permissões de leitura e escrita, passo a passo no ChatGPT e no Claude, primeiros comandos e como revogar.',
     h1: 'Como conectar o ChatGPT, o Claude ou o Gemini ao CoachPilot',
     datePublished: '2026-08-22',
-    dateModified: '2026-08-31',
+    dateModified: '2026-12-16',
     readingMinutes: 8,
     intro: 'A conexão entre a sua IA e o CoachPilot é feita uma única vez e leva de um a cinco minutos, dependendo do provedor: no ChatGPT são três cliques, porque o CoachPilot é um [app publicado no diretório público](/blog/app-de-personal-trainer-para-chatgpt); no Claude é colar um endereço. Este tutorial cobre o que cada provedor exige, a diferença entre autorizar leitura e escrita, o passo a passo dos dois, os primeiros comandos que valem a pena testar e como revogar o acesso quando quiser.',
     sections: [
@@ -1611,6 +1777,7 @@ export const BLOG_POSTS = [
           rows: [
             ['ChatGPT', 'Plugins → buscar "coachpilot" → +', 'Não — funciona na conta gratuita', 'App publicado no diretório público; funciona também no app de celular'],
             ['Claude (claude.ai e Desktop)', 'Settings → Connectors → Add custom connector', 'Não — funciona no plano grátis', 'No plano grátis, o limite é 1 conector personalizado'],
+            ['Muse (Meta)', 'Configurações → Conexões → copiar a instrução e colar no Muse', 'Não para conectar', 'Incluído em dezembro de 2026; veja os [prompts para o Muse](/blog/prompts-muse-para-personal-trainer)'],
             ['Gemini', 'Só pelo CLI ou pela versão empresarial', 'Varia conforme o caminho usado', 'No app de consumidor, o suporte a conexão de terceiro ainda é limitado'],
           ],
         },

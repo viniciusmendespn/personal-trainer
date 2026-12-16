@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/AuthProvider'
 import LandingNavbar from './LandingNavbar'
 import HeroSection from './HeroSection'
 import ChatGptSection from './ChatGptSection'
+import MuseSection from './MuseSection'
 import FeaturesSection from './FeaturesSection'
 import HowItWorksSection from './HowItWorksSection'
 import LojaSection from './LojaSection'
@@ -80,6 +81,7 @@ export default function LandingPage() {
         <HeroSection />
         <FeaturesSection />
         <ChatGptSection />
+        <MuseSection />
         <HowItWorksSection />
         <LojaSection />
         <PricingSection />

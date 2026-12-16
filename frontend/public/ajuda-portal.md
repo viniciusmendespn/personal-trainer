@@ -47,6 +47,8 @@ adicionar e autorize com a sua conta CoachPilot. O mesmo botão está em **Ajuda
 
 Para **Claude** ou **Gemini**, em **Configurações → Conexões** você encontra o endereço do CoachPilot para colar como **conector** no aplicativo de IA que já usa. Feito isso, o chat passa a enxergar os seus dados e você pergunta direto: *"quem não treina há mais de 10 dias?"*, *"monta o treino B da Marina para esta semana respeitando a anamnese"*.
 
+Para o **Muse**, o assistente da Meta: em **Configurações → Conexões**, toque em **Copiar instrução e abrir o Muse**, cole o texto na conversa, envie e toque em **Conectar**. Se ele pedir o "ID do cliente", digite `muse`. Depois você pode combinar uma rotina, por exemplo: *"toda sexta, às 17h, me avise quais treinos vencem nos próximos 10 dias"*.
+
 Como funciona a autorização:
 
 - Ao conectar, o aplicativo abre o CoachPilot no navegador e você **autoriza com a sua conta** — nenhuma senha é compartilhada com a IA.

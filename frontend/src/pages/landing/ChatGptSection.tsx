@@ -26,7 +26,7 @@ export default function ChatGptSection() {
               <Check /> Alterações com histórico e opção de desfazer
             </li>
             <li>
-              <Check /> Também funciona com Claude e Gemini
+              <Check /> Também funciona com Muse, Claude e Gemini
             </li>
           </ul>
           <a

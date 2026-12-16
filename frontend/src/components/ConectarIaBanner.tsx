@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { Sparkles, ExternalLink, X } from 'lucide-react'
 import { useMcpConexoes } from '../hooks/useMcpConexoes'
 import { CHATGPT_APP_URL } from '../lib/links'
+import { MCP_URL_PADRAO } from '../lib/muse'
+import { CopiarMuse } from './CopiarMuse'
 import { Button } from './ui'
 
 const DISMISS_KEY = 'cp_aviso_conexao_ia_oculto'
@@ -43,7 +45,7 @@ export function ConectarIaBanner() {
         <Sparkles size={18} className="text-accent-hover shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p className="font-display font-semibold text-text text-sm">
-            Pergunte sobre seus alunos direto no ChatGPT
+            Pergunte sobre seus alunos no ChatGPT ou no Muse
           </p>
           <p className="text-sm text-text-secondary mt-1 max-w-2xl">
             Conecte a IA que você já usa e consulte a carteira conversando: <em>“quem não treina
@@ -58,6 +60,7 @@ export function ConectarIaBanner() {
                 </span>
               </Button>
             </a>
+            <CopiarMuse url={data.server_url || MCP_URL_PADRAO} variant="ghost" />
             <Link
               to="/config?tab=conexoes"
               className="text-xs text-text-secondary hover:text-text underline"

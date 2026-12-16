@@ -193,6 +193,37 @@ def test_authorize_recusa_redirect_nao_registrada(cliente):
     assert r.json()["error"] == "invalid_redirect_uri"
 
 
+def test_muse_conecta_com_id_fixo_sem_registro(cliente, mcp_env):
+    """O Muse às vezes não faz DCR e pede um client_id. O id é público; o que barra outro
+    site é a redirect_uri exata, e a pessoa vê uma página em vez de JSON."""
+    import base64
+    import hashlib
+
+    from app.services import mcp_service
+    cb = "https://agent.meta.ai/api/hatch/oauth/callback"
+    verifier = "verificador-pkce-suficientemente-longo-para-a-spec"
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
+    q = {"client_id": "muse", "redirect_uri": cb, "code_challenge": challenge,
+         "code_challenge_method": "S256", "scope": "read"}
+
+    r = cliente.get("/authorize", params=q, follow_redirects=False)
+    assert r.status_code == 302
+    aprovado = mcp_service.aprovar(r.headers["location"].split("req=")[1], PERSONAL, ["read"])
+    assert aprovado["redirect_uri"] == cb
+    assert mcp_service.listar_conexoes(PERSONAL)[0]["client_name"] == "Muse"
+
+    tok = cliente.post("/token", data={
+        "grant_type": "authorization_code", "client_id": "muse", "code": aprovado["code"],
+        "redirect_uri": cb, "code_verifier": verifier})
+    assert tok.status_code == 200, tok.text
+
+    r = cliente.get("/authorize", params={**q, "redirect_uri": "https://atacante.test/cb"},
+                    headers={"accept": "text/html"}, follow_redirects=False)
+    assert r.status_code == 400
+    assert "Nada foi autorizado" in r.text and "atacante" not in r.text
+
+
 def test_token_troca_code_por_access_e_refresh(cliente, mcp_env):
     """Round trip HTTP completo. Cobre o /token de ponta a ponta: ele lê o corpo
     urlencoded à mão (Form do FastAPI exigiria python-multipart, que não está no

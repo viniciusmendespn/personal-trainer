@@ -13,16 +13,18 @@ Endpoints (todos no subdomínio mcp.*, sem authorizer no gateway):
   GET  /authorize                                redireciona ao consentimento no portal
   POST /token                                    code + PKCE / refresh rotativo
 """
+import logging
 from urllib.parse import parse_qs, urlencode, urlparse
 
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 
 from app.config import settings
 from app.mcp import tokens as mcp_tokens
 from app.services import mcp_service
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 
 _SCOPES = list(mcp_tokens.SCOPES_ANUNCIADOS)          # dados + identidade
 _SCOPES_DADOS = list(mcp_tokens.SCOPES_SUPORTADOS)    # os que a tela de consentimento mostra
@@ -30,6 +32,27 @@ _SCOPES_DADOS = list(mcp_tokens.SCOPES_SUPORTADOS)    # os que a tela de consent
 
 def _erro(descricao: str, *, code: str = "invalid_request", status: int = 400) -> JSONResponse:
     return JSONResponse({"error": code, "error_description": descricao}, status_code=status)
+
+
+_PAGINA_ERRO = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Não foi possível conectar · CoachPilot</title></head>
+<body style="font-family:system-ui,sans-serif;max-width:28rem;margin:15vh auto;padding:0 1.25rem;line-height:1.5">
+<h1 style="font-size:1.35rem">Não foi possível abrir a autorização</h1>
+<p>O assistente enviou um pedido de conexão incompleto ou que não vale mais. Nada foi autorizado.</p>
+<p><strong>Volte ao assistente e toque em Conectar de novo.</strong> Se o erro continuar, peça a ele para
+criar a conexão do zero com o endereço do conector.</p></body></html>"""
+
+
+def _recusar_authorize(request: Request, client_id: str, redirect_uri: str, descricao: str, *,
+                       code: str, status: int = 400):
+    """Nunca volta pela redirect_uri (redirect aberto). No navegador é uma pessoa lendo:
+    página, não JSON cru. `state` e `code_challenge` ficam fora do log."""
+    log.warning("mcp_authorize_recusado motivo=%r client_id=%r redirect_uri=%r",
+                descricao, client_id[:200], redirect_uri[:200])
+    if "text/html" in request.headers.get("accept", ""):
+        return HTMLResponse(_PAGINA_ERRO, status_code=status, headers={"Cache-Control": "no-store"})
+    return _erro(descricao, code=code, status=status)
 
 
 def _redirect_permitida(cliente: dict, redirect_uri: str) -> bool:
@@ -155,17 +178,19 @@ async def register(request: Request):
 # ---------------------------------------------------------------------------
 
 @router.get("/authorize")
-def authorize(client_id: str = "", redirect_uri: str = "", response_type: str = "code",
+def authorize(request: Request, client_id: str = "", redirect_uri: str = "", response_type: str = "code",
               code_challenge: str = "", code_challenge_method: str = "S256",
               state: str | None = None, scope: str | None = None,
               resource: str | None = None):
     cliente = mcp_service.get_cliente(client_id) if client_id else None
     if not cliente:
-        return _erro("client_id desconhecido", code="unauthorized_client", status=401)
+        return _recusar_authorize(request, client_id, redirect_uri, "client_id desconhecido",
+                                  code="unauthorized_client", status=401)
     if not _redirect_permitida(cliente, redirect_uri):
         # Sem redirect confiável, o erro NÃO pode voltar pela redirect_uri.
-        return _erro("redirect_uri não registrada para este cliente",
-                     code="invalid_redirect_uri")
+        return _recusar_authorize(request, client_id, redirect_uri,
+                                  "redirect_uri não registrada para este cliente",
+                                  code="invalid_redirect_uri")
 
     def _volta_com_erro(code: str, descricao: str) -> RedirectResponse:
         params = {"error": code, "error_description": descricao}

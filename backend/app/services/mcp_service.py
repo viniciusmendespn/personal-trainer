@@ -58,12 +58,28 @@ def registrar_cliente(client_name: str, redirect_uris: list[str],
     return {"client_id": client_id, **item}
 
 
+# O Muse (Meta) às vezes não faz o registro dinâmico e pede um client_id à pessoa. Este é
+# público, como todo client_id daqui: quem protege é a redirect_uri exata, o PKCE e o
+# consentimento. Espelho: `frontend/src/lib/muse.ts`.
+CLIENTES_FIXOS = {
+    "muse": {
+        "client_id": "muse",
+        "client_name": "Muse",
+        "redirect_uris": ["https://agent.meta.ai/api/hatch/oauth/callback"],
+    },
+}
+
+
 def get_cliente(client_id: str) -> dict | None:
+    if client_id in CLIENTES_FIXOS:
+        return CLIENTES_FIXOS[client_id]
     return repo.get_item(keys.pk_mcp_client(client_id), "META")
 
 
 def _fixar_cliente(client_id: str) -> None:
     """Remove o TTL — o cliente foi efetivamente usado, não é lixo de registro."""
+    if client_id in CLIENTES_FIXOS:
+        return          # não mora na tabela
     repo.update_item(keys.pk_mcp_client(client_id), "META", {"ttl": None})
 
 
