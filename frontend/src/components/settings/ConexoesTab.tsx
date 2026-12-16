@@ -65,12 +65,12 @@ export function ConexoesTab() {
           </div>
         </div>
 
-        {/* Três caminhos: o app pronto, a instrução para colar no Muse e o endereço do conector. */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-4">
+        {/* O cartão é estreito: dois caminhos lado a lado e o endereço do conector na linha inteira. */}
+        <div className="grid gap-3 sm:grid-cols-2 mt-4">
           <div className="rounded-xl border border-accent/30 bg-accent/5 p-4 flex flex-col">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-text">ChatGPT</span>
-              <Badge tone="success">mais rápido</Badge>
+              <Badge tone="success" className="whitespace-nowrap">mais rápido</Badge>
             </div>
             <p className="text-xs text-text-secondary mt-1.5 flex-1">
               App pronto no diretório: instala em 3 cliques, funciona na conta gratuita e também no
@@ -103,7 +103,7 @@ export function ConexoesTab() {
             </details>
           </div>
 
-          <div className="rounded-xl border border-border bg-white/[0.02] p-4 flex flex-col">
+          <div className="rounded-xl border border-border bg-white/[0.02] p-4 flex flex-col sm:col-span-2">
             <span className="text-sm font-medium text-text">Claude ou Gemini</span>
             <p className="text-xs text-text-secondary mt-1.5 flex-1">
               Cole este endereço como conector — no Claude, em <em>Settings → Connectors</em>; no
