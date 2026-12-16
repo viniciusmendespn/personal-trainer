@@ -15,6 +15,7 @@ import { useBiblioteca } from '../hooks/useDominio'
 import { useTemplates } from '../hooks/useTemplates'
 import { wapiApi } from '../api/wapi'
 import { Card, StatCard, Skeleton, SkeletonLine, EmptyState, Avatar, Badge, ExpandableText } from '../components/ui'
+import { ConectarIaInicio } from '../components/ConectarIaInicio'
 import { tempoRelativo, diaLocal, hojeNoFuso, diaIsoNoFuso, horaNoFuso } from '../utils/datetime'
 import { useTimezone } from '../hooks/useTimezone'
 import { formatBRL } from '../utils/currency'
@@ -170,6 +171,8 @@ export function DashboardPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <h2 className="font-display text-xl font-semibold">Visão geral</h2>
+
+      <ConectarIaInicio />
 
       {status.data?.configured && !status.data.connected && (
         <Card variant="elevated" className="border-warning/30 bg-warning/10">
