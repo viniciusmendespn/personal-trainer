@@ -73,6 +73,13 @@ Quando você tem mais de um treino cadastrado (ex.: Treino A, Treino B), eles ap
 2. Você vê a lista completa de exercícios com séries, repetições, carga prescrita e observações do personal, sem ainda começar a sessão
 3. Toque em **"Iniciar Treino"**, o botão que fica sempre visível na parte de baixo dessa tela, para começar, ou na seta para voltar
 
+#### Como baixar o treino em PDF (para ver sem internet)
+1. Na aba **Treino**, toque em **"Ver treino"**
+2. Toque em **"PDF"**, no canto superior direito, ao lado do nome do treino
+3. No iPhone, escolha **"Salvar em Arquivos"**; no Android, o arquivo vai para os downloads
+
+O PDF traz séries, repetições, cargas, descansos e observações, com espaço para anotar cada série. Ele é uma cópia do dia em que foi baixado: se seu personal mudar o treino, baixe de novo. Para os resultados contarem, registre-os no app quando tiver internet.
+
 #### Como iniciar um treino
 1. Na aba **Treino**, toque em **"Ver treino"**
 2. Toque em **"Iniciar Treino"** (na parte de baixo da tela, não precisa rolar até o fim)

@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, ChevronRight, Search, Users, Bot, Copy, Clock, Upload, AlertTriangle } from 'lucide-react'
 import { useAlunosPaginated, useCreateAluno, useUpdateAluno } from '../hooks/useAlunos'
 import { normalizeText } from '../utils/normalizeText'
 import { usePlanoStatus } from '../hooks/usePlano'
-import { Button, Card, Input, Spinner, ErrorText, Modal, Avatar, Badge, EmptyState, useToast, ObjetivosPicker } from '../components/ui'
+import { Button, Card, Input, Spinner, ErrorText, Modal, Avatar, Badge, EmptyState, useToast, ObjetivosPicker, AvatarUpload, enviarFotoPerfil } from '../components/ui'
 import { PhoneInput } from '../components/PhoneInput'
 import { ImportarAlunosModal } from '../components/ImportarAlunosModal'
 import { ConectarIaBanner } from '../components/ConectarIaBanner'
 import { PendenciaBadge } from '../components/aluno/PendenciasTab'
+import { alunosApi } from '../api/alunos'
 import { personalApi } from '../api/personal'
 import { tempoRelativo } from '../utils/datetime'
 import type { AlunoExistenteConflict, PlanoLimitConflict } from '../types'
@@ -18,6 +19,7 @@ export function AlunosPage() {
   const navigate = useNavigate()
   const { data: alunos, isLoading, hasNextPage, isFetchingNextPage, fetchNextPage } = useAlunosPaginated()
   const create = useCreateAluno()
+  const qc = useQueryClient()
   const { show } = useToast()
   // Aluno novo entra por UM link: o de captação (/@slug). A ficha de saúde vem depois, no app.
   const { data: perfil } = useQuery({ queryKey: ['personal-profile'], queryFn: personalApi.getProfile })
@@ -27,11 +29,13 @@ export function AlunosPage() {
     show('Link de captação copiado!', 'success')
   }
   const [open, setOpen] = useState(false)
+  const [salvando, setSalvando] = useState(false) // criação + envio da foto
   const [showImport, setShowImport] = useState(false)
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'ATIVO' | 'INATIVO' | 'TODOS'>('ATIVO')
   const [soPendencias, setSoPendencias] = useState(false)
   const [nome, setNome] = useState('')
+  const [foto, setFoto] = useState<{ file: File; url: string } | null>(null)
   const [telefone, setTelefone] = useState('')
   const [email, setEmail] = useState('')
   const [endereco, setEndereco] = useState('')
@@ -46,6 +50,12 @@ export function AlunosPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (salvando) return
+    setSalvando(true)
+    try { await criar() } finally { setSalvando(false) }
+  }
+
+  async function criar() {
     setError('')
     setConflict(null)
     setLimitConflict(null)
@@ -55,8 +65,21 @@ export function AlunosPage() {
         email: email || undefined, endereco: endereco || undefined,
         data_nascimento: dataNascimento || undefined, objetivos,
       })
+      // A chave da foto leva o aluno_id, então só dá para enviar depois de criar. Falhar aqui não
+      // desfaz o cadastro: avisa, e a foto pode ser posta na tela do aluno.
+      let fotoFalhou = false
+      if (foto) {
+        try {
+          const s3Key = await enviarFotoPerfil(foto.file, (f, t) => alunosApi.avatarUploadUrl(novo.aluno_id, f, t))
+          await alunosApi.update(novo.aluno_id, { foto_s3_key: s3Key })
+          qc.invalidateQueries({ queryKey: ['alunos'] })
+        } catch { fotoFalhou = true }
+        URL.revokeObjectURL(foto.url)
+        setFoto(null)
+      }
       setNome(''); setTelefone(''); setEmail(''); setEndereco(''); setDataNascimento(''); setObjetivos([]); setOpen(false)
-      show('Aluno criado! Monte o treino e deixe a IA cadastrar em segundos.', 'success')
+      if (fotoFalhou) show('Aluno criado, mas a foto não foi enviada. Toque no avatar para tentar de novo.', 'error')
+      else show('Aluno criado! Monte o treino e deixe a IA cadastrar em segundos.', 'success')
       navigate(`/alunos/${novo.aluno_id}`)
     } catch (err: any) {
       const detail = err?.response?.data?.detail
@@ -166,6 +189,19 @@ export function AlunosPage() {
 
       <Modal open={open} onClose={() => setOpen(false)} title="Novo aluno">
         <form onSubmit={submit} className="space-y-3">
+          <div className="flex items-center gap-3">
+            <AvatarUpload
+              name={nome}
+              currentUrl={foto?.url}
+              onPick={(file) => {
+                if (foto) URL.revokeObjectURL(foto.url)
+                setFoto({ file, url: URL.createObjectURL(file) })
+              }}
+            />
+            <p className="text-xs text-text-muted">
+              Foto (opcional). Sem ela, usamos a do WhatsApp, se a sua conta estiver conectada.
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
             <PhoneInput label="Telefone" value={telefone} onChange={setTelefone} required />
@@ -207,8 +243,8 @@ export function AlunosPage() {
             </Card>
           )}
           <div className="flex gap-2 pt-1">
-            <Button type="submit" disabled={create.isPending}>
-              {create.isPending ? 'Salvando…' : 'Salvar'}
+            <Button type="submit" disabled={salvando}>
+              {salvando ? 'Salvando…' : 'Salvar'}
             </Button>
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
               Cancelar

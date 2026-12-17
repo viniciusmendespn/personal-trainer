@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Play, Dumbbell, TrendingUp, MessageCircle, History, Trophy, Check, ChevronDown, Video, Timer, Clock, Bell, BellRing, AlertTriangle, HelpCircle, Wrench, X, BarChart3, Camera, Newspaper, Download, UserCircle, User, Flame, Medal, ArrowLeft, Info, Repeat, Zap, AlarmClock, CalendarDays, List } from 'lucide-react'
+import { Play, Dumbbell, TrendingUp, MessageCircle, History, Trophy, Check, ChevronDown, Video, Timer, Clock, Bell, BellRing, AlertTriangle, HelpCircle, Wrench, X, BarChart3, Camera, Newspaper, Download, UserCircle, User, Flame, Medal, ArrowLeft, Info, Repeat, Zap, AlarmClock, CalendarDays, List, Loader2 } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ComposedChart, Line,
 } from 'recharts'
@@ -41,7 +41,7 @@ import { HistoricoLista } from '../components/historico/HistoricoLista'
 import { alunoFeriasApi } from '../api/ferias'
 import { alunoFinanceiroApi } from '../api/financeiro'
 import { PixModal } from '../components/financeiro/PixModal'
-import type { BlocoTreino, Cobranca, ExercicioSubstituto, SeriePrescrita } from '../types'
+import type { BlocoTreino, Cobranca, Exercicio, ExercicioSubstituto, SeriePrescrita, Treino } from '../types'
 import { normalizeTipoExercicio } from '../types'
 import { formatoBlocoLabel, sufixoPrescricaoBloco, fmtPrescricaoBloco } from '../components/exercicios/BlocosTreinoEditor'
 import { videoUrlComFallback } from '../utils/video'
@@ -49,6 +49,7 @@ import { feitoNaSemana, labelDiaCurto, fusoDoAparelho } from '../utils/datetime'
 import { chaveExercicio } from '../utils/normalizeText'
 import { lerRascunho, limparRascunhoEx, limparRascunhoSessao, salvarRascunhoEx } from '../utils/rascunhoSessao'
 import { vibrar } from '../utils/haptics'
+import { baixarTreinoPdf } from '../utils/baixarTreinoPdf'
 
 const chartTip = {
   background: 'var(--color-surface-elevated)',
@@ -254,6 +255,7 @@ function NotifDrawer({ onClose, onNavigate, onOpenChat, onFinanceiro }: {
 const FAQ_ALUNO = [
   { q: 'Como inicio meu treino do dia?', a: 'Na aba Treino, toque em "Ver treino" para conferir os exercícios e depois em "Iniciar Treino", o botão que fica sempre visível na parte de baixo da tela.' },
   { q: 'Como registro o peso e as repetições?', a: 'Com a sessão ativa, toque em "Registrar reps e carga" no exercício. As repetições já vêm como seu personal prescreveu: corrija se fez diferente, informe a carga (kg) de cada série e toque em "Registrar".' },
+  { q: 'Posso ver o treino sem internet?', a: 'Sim. Na aba Treino, toque em "Ver treino" e depois em "PDF", no canto superior. Salve o arquivo no celular, anote nele ou onde preferir e registre no app quando tiver internet.' },
   { q: 'Como vejo meu histórico de treinos?', a: 'Acesse a aba "Histórico" na barra inferior. Lá estão todas as suas sessões finalizadas com data, exercícios e séries.' },
   { q: 'Como funcionam os pontos?', a: 'Você ganha pontos por série (1pt), sessão finalizada (8pt), sessão 100% completa (+7pt), novo recorde/PR (10pt), post no feed (3pt) e meta atingida (50pt).' },
   { q: 'O que é o streak e o multiplicador?', a: 'Streak é o número de semanas seguidas em que você treinou. Com 3–8 semanas seus pontos dobram (2x); com 9+ semanas triplicam (3x). Se pular uma semana, o streak zera.' },
@@ -914,6 +916,47 @@ function ConhecimentoTab() {
   )
 }
 
+/** Baixa a prévia do treino em PDF. Discreto de propósito: é opção de quem treina sem internet. */
+function BaixarTreinoPdf({ treino, nome, exercicios }: {
+  treino?: Treino
+  nome: string
+  exercicios: Exercicio[]
+}) {
+  const qc = useQueryClient()
+  const toast = useToast()
+  const [gerando, setGerando] = useState(false)
+
+  async function baixar() {
+    setGerando(true)
+    try {
+      // O nome do personal é só enfeite do cabeçalho: se falhar, o PDF sai sem ele.
+      const personal = await qc.fetchQuery({
+        queryKey: ['aluno-personal-profile'], queryFn: alunoApi.personalProfile, staleTime: 300_000,
+      }).catch(() => null)
+      const baixou = await baixarTreinoPdf({
+        nome, exercicios, blocos: treino?.blocos, observacoes: treino?.observacoes, personalNome: personal?.nome,
+      })
+      if (baixou) toast.show('Treino baixado em PDF.', 'success')
+    } catch {
+      toast.show('Não foi possível gerar o PDF. Confira sua internet e tente de novo.', 'error')
+    } finally {
+      setGerando(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={baixar}
+      disabled={gerando}
+      aria-label="Baixar treino em PDF"
+      className="shrink-0 min-h-11 px-2 -mr-2 inline-flex items-center gap-1 text-xs font-medium text-text-secondary hover:text-text disabled:opacity-60 transition-colors"
+    >
+      {gerando ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} PDF
+    </button>
+  )
+}
+
 function Hoje({ onVerFeed }: { onVerFeed: (exId: string) => void }) {
   const qc = useQueryClient()
   const sessao = useQuery({ queryKey: ['aluno-sessao'], queryFn: alunoApi.sessao, retry: false })
@@ -998,7 +1041,14 @@ function Hoje({ onVerFeed }: { onVerFeed: (exId: string) => void }) {
           >
             <ArrowLeft size={20} />
           </button>
-          <h2 className="font-display font-semibold flex-1">{nomeTreino}</h2>
+          <h2 className="font-display font-semibold flex-1 min-w-0 break-words">{nomeTreino}</h2>
+          {exs.length > 0 && (
+            <BaixarTreinoPdf
+              treino={(hoje.data?.treinos ?? []).find((t) => t.treino_id === previewId)}
+              nome={nomeTreino}
+              exercicios={exs}
+            />
+          )}
         </div>
 
         {substitutosPreview && (

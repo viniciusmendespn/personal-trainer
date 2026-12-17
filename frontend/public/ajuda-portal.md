@@ -140,8 +140,11 @@ A página inicial do portal exibe:
 1. Acesse **Alunos** no menu lateral
 2. Clique em **"+ Novo Aluno"**
 3. Preencha: nome completo, telefone (WhatsApp), e-mail (opcional), data de nascimento, endereço (opcional), objetivo, descrição/observação
-4. O sistema sincroniza automaticamente a foto de perfil do WhatsApp
+4. Se quiser, toque no círculo com a **câmera** para escolher ou tirar a foto do aluno. Sem foto, o sistema usa a do WhatsApp (quando conectado)
 5. Clique em **Salvar**
+
+#### Como colocar ou trocar a foto do aluno
+Abra o aluno e toque na **foto** (com o ícone de câmera), ao lado do nome no topo da página. No celular dá para tirar a foto na hora ou escolher da galeria. O aluno também pode trocar a própria foto pelo app.
 
 #### Importar alunos em massa via IA (migração)
 Em vez de cadastrar um a um, você pode importar vários alunos de uma vez com ajuda de IA — ideal para migrar de planilha ou de outro software.
@@ -263,6 +266,9 @@ Você pode cadastrar **substitutos** para um exercício — alternativas que o a
 - **Por treino:** na página do aluno, ao editar um exercício do treino, defina substitutos específicos só para aquele aluno/treino (complementam os da biblioteca).
 
 Durante a sessão, o aluno toca no ícone de **substituição (setas ↔)** ao lado do exercício e escolhe entre o original e os substitutos. O substituto escolhido tem seu próprio bloco de séries e aparece marcado como "substituído por" no histórico.
+
+#### Baixar o treino em PDF
+Na aba **Treinos** do aluno, abra o menu **⋮** do treino e clique em **"Baixar PDF"**. O arquivo traz exercícios, séries, cargas, descansos e observações, com espaço para anotar cada série — bom para imprimir ou mandar ao aluno. O aluno também baixa o próprio treino pelo app, em **"Ver treino"** → **"PDF"**.
 
 #### Salvar treino como template
 Na aba Treinos do aluno, expanda um treino e clique em **"Salvar como template"**. O treino vira um modelo reutilizável na página **Templates**.

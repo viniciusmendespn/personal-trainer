@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Plus, Trash2, Check, ChevronDown, ChevronRight, Pencil, TrendingUp, Scale, Send, Copy, Dumbbell, LayoutTemplate, ListChecks, StickyNote, Camera, RefreshCw, AlertCircle, Power, PowerOff, Bot, ClipboardList, CalendarDays, List, Video, Clock, AlarmClock, MessageCircle } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2, Check, ChevronDown, ChevronRight, Pencil, TrendingUp, Scale, Send, Copy, Dumbbell, LayoutTemplate, ListChecks, StickyNote, Camera, RefreshCw, AlertCircle, Power, PowerOff, Bot, ClipboardList, CalendarDays, List, Video, Clock, AlarmClock, MessageCircle, Download } from 'lucide-react'
 import { useAluno, useAlunos, useUpdateAluno, useDeleteAluno } from '../hooks/useAlunos'
 import { alunosApi } from '../api/alunos'
 import { wapiApi } from '../api/wapi'
@@ -11,7 +11,7 @@ import {
   useTreinos, useCreateTreino, useUpdateTreino, useDeleteTreino,
   useExercicios, useCreateExercicio, useUpdateExercicio, useDeleteExercicio, useMidiaExercicio,
 } from '../hooks/useTreinos'
-import { Button, Card, Input, Textarea, Spinner, Tabs, Badge, Modal, ErrorText, useToast, useConfirm, AvatarUpload, Avatar, ObjetivosPicker, AutocompleteInput, StatChip, OverflowMenu, ExpandableText, SortableList, type SortableRenderProps } from '../components/ui'
+import { Button, Card, Input, Textarea, Spinner, Tabs, Badge, Modal, ErrorText, useToast, useConfirm, AvatarUpload, ObjetivosPicker, AutocompleteInput, StatChip, OverflowMenu, ExpandableText, SortableList, type SortableRenderProps } from '../components/ui'
 import { GruposMuscularesInput } from '../components/exercicios/GruposMuscularesInput'
 import { gruposDoExercicio, grupoLegado, sugestoesDeGrupo } from '../utils/grupos'
 import { PhoneInput } from '../components/PhoneInput'
@@ -24,6 +24,8 @@ import { useCreateTemplateFromTreino } from '../hooks/useTemplates'
 import { useCreateRotinaFromAluno, useRotinas, useAplicarRotina } from '../hooks/useRotinas'
 import { useNotas, useCreateNota } from '../hooks/useNotas'
 import { treinosApi } from '../api/treinos'
+import { personalApi } from '../api/personal'
+import { baixarTreinoPdf } from '../utils/baixarTreinoPdf'
 import { codigoDeErro, mensagemDeErro } from '../utils/erroApi'
 import { SeriesPrescritasEditor, SeriesPrescritasCompact, initSeriesPrescritas, fmtPrescricaoFlat } from '../components/exercicios/SeriesPrescritasEditor'
 import { LinksUteisSelector } from '../components/exercicios/LinksUteisSelector'
@@ -279,6 +281,20 @@ export function AlunoDetailPage() {
     )
   }
 
+  const fotoAluno = (
+    <AvatarUpload
+      name={aluno?.nome ?? ''}
+      currentUrl={aluno?.foto_url}
+      size="lg"
+      getUploadUrl={(filename, contentType) => alunosApi.avatarUploadUrl(alunoId, filename, contentType)}
+      onSuccess={(s3Key) => updateAluno.mutate({ foto_s3_key: s3Key }, {
+        onSuccess: () => show('Foto atualizada.', 'success'),
+        onError: () => show('Erro ao salvar foto.', 'error'),
+      })}
+      onError={() => show('Erro ao enviar foto.', 'error')}
+    />
+  )
+
   return (
     <div className="max-w-3xl mx-auto">
       <Link to="/alunos" className="inline-flex items-center gap-1 text-sm text-text-secondary hover:text-text mb-4">
@@ -287,7 +303,7 @@ export function AlunoDetailPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-3">
-          <Avatar name={aluno?.nome ?? ''} imageUrl={aluno?.foto_url} size="lg" />
+          {fotoAluno}
           <div>
             <h2 className="font-display text-xl font-semibold">{aluno?.nome ?? '…'}</h2>
             {aluno && <Badge tone={aluno.status === 'ATIVO' ? 'success' : 'neutral'} className="mt-1">{aluno.status}</Badge>}
@@ -354,18 +370,7 @@ export function AlunoDetailPage() {
         <div className="space-y-4">
         <Card variant="elevated">
           <div className="flex items-center gap-4 mb-4">
-            <AvatarUpload
-              name={aluno?.nome ?? '?'}
-              currentUrl={aluno?.foto_url}
-              size="lg"
-              getUploadUrl={(filename, contentType) =>
-                alunosApi.avatarUploadUrl(alunoId, filename, contentType)
-              }
-              onSuccess={(s3Key) =>
-                updateAluno.mutate({ foto_s3_key: s3Key })
-              }
-              onError={() => show('Erro ao enviar foto.', 'error')}
-            />
+            {fotoAluno}
             <div>
               <p className="font-semibold text-text">{aluno?.nome}</p>
               {aluno?.descricao && <p className="text-xs text-text-secondary mt-0.5">{aluno.descricao}</p>}
@@ -830,6 +835,45 @@ function TreinoCard({ alunoId, treino, expired, onRenovar }: { alunoId: string; 
   const createEx = useCreateExercicio(alunoId, treino.treino_id)
   const feitoSemana = feitoNaSemana(treino.ultima_execucao)
 
+  const qc = useQueryClient()
+  const [gerandoPdf, setGerandoPdf] = useState(false)
+  async function baixarPdf() {
+    setGerandoPdf(true)
+    try {
+      // O card fechado ainda não carregou os exercícios — mesma chave do useExercicios.
+      const [exercicios, aluno, personal] = await Promise.all([
+        qc.fetchQuery({
+          queryKey: ['exercicios', alunoId, treino.treino_id],
+          queryFn: () => treinosApi.listExercicios(alunoId, treino.treino_id),
+        }),
+        qc.fetchQuery({ queryKey: ['aluno', alunoId], queryFn: () => alunosApi.get(alunoId), staleTime: 300_000 }).catch(() => null),
+        qc.fetchQuery({ queryKey: ['personal-profile'], queryFn: personalApi.getProfile, staleTime: 300_000 }).catch(() => null),
+      ])
+      if (!exercicios.length) {
+        show('Adicione exercícios ao treino antes de baixar.', 'error')
+        return
+      }
+      const baixou = await baixarTreinoPdf({
+        nome: treino.nome, blocos: treino.blocos, observacoes: treino.observacoes,
+        alunoNome: aluno?.nome, personalNome: personal?.nome,
+        // Mesmos substitutos que o aluno vê: os da biblioteca (menos os excluídos) + os do treino.
+        exercicios: exercicios.map((e) => {
+          const chave = (n?: string) => (n ?? '').trim().toLowerCase()
+          const doTreino = e.substitutos ?? []
+          const fora = new Set([...(e.substitutos_excluidos ?? []), ...doTreino.map((x) => x.nome)].map(chave))
+          const daBiblioteca = biblioteca?.find((b) => chave(b.nome) === chave(e.nome))?.substitutos ?? []
+          const herdados = daBiblioteca.filter((x) => !fora.has(chave(x.nome)))
+          return { ...e, substitutos_efetivos: [...herdados, ...doTreino] }
+        }),
+      })
+      if (baixou) show('Treino baixado em PDF.', 'success')
+    } catch {
+      show('Não foi possível gerar o PDF. Tente novamente.', 'error')
+    } finally {
+      setGerandoPdf(false)
+    }
+  }
+
   // Cópia local dos exercícios para reordenação otimista (evita "pulo" enquanto persiste).
   const [exsLocal, setExsLocal] = useState<Exercicio[]>([])
   useEffect(() => { if (exs) setExsLocal(exs) }, [exs])
@@ -961,6 +1005,7 @@ function TreinoCard({ alunoId, treino, expired, onRenovar }: { alunoId: string; 
         <OverflowMenu
           ariaLabel="Ações do treino"
           items={[
+            { icon: <Download size={14} />, label: gerandoPdf ? 'Gerando PDF…' : 'Baixar PDF', onClick: baixarPdf, disabled: gerandoPdf },
             { icon: <LayoutTemplate size={14} />, label: 'Salvar template', onClick: salvarComoTemplate, disabled: saveAsTemplate.isPending },
             ...(expired
               ? [{ icon: <RefreshCw size={14} />, label: 'Renovar vigência', onClick: () => onRenovar?.() }]

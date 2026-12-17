@@ -1,10 +1,10 @@
 /** Compartilha um Blob via Web Share API (mobile). Retorna 'shared', 'cancelled' ou 'unsupported'. */
-export async function shareBlob(blob: Blob, filename: string): Promise<'shared' | 'cancelled' | 'unsupported'> {
+export async function shareBlob(blob: Blob, filename: string, title = 'Meu mês de treinos'): Promise<'shared' | 'cancelled' | 'unsupported'> {
   const file = new File([blob], filename, { type: blob.type })
   const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean }
   if (nav.canShare && nav.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Meu mês de treinos' })
+      await navigator.share({ files: [file], title })
       return 'shared'
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') return 'cancelled'
@@ -21,5 +21,6 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.href = url
   a.download = filename
   a.click()
-  URL.revokeObjectURL(url)
+  // Revogar na hora cancela o download em alguns navegadores móveis.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
