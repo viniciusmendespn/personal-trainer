@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtSerieExecutada } from './serie'
+import { fmtSerieExecutada, repsSugeridas } from './serie'
 
 const FORCA = { tipo: 'FORCA' } as const
 const PERF = { tipo: 'PERFORMANCE' } as const
@@ -63,5 +63,17 @@ describe('anotação de contexto (bloco de WOD)', () => {
 
   it('anotação vazia não vira "undefined"', () => {
     expect(fmtSerieExecutada({ contexto: true }, FORCA)).toBe('—')
+  })
+})
+
+describe('repsSugeridas', () => {
+  it.each([['12', '12'], [' 10 ', '10'], ['12 reps', '12'], ['8-12', '8'], ['8 – 12', '8'], ['8 a 12', '8'], ['12-8', '8']])(
+    '%s vira %s', (entrada, esperado) => expect(repsSugeridas(entrada, 'FORCA')).toBe(esperado),
+  )
+  it.each(['', '0', 'falha', 'AMRAP', '30s', '1:30', '12/10/8', '12-10-8', '10+10', undefined, null])(
+    'deixa em branco: %s', (entrada) => expect(repsSugeridas(entrada, 'FORCA')).toBe(''),
+  )
+  it('não sugere resultado em PERFORMANCE', () => {
+    expect(repsSugeridas('5', 'PERFORMANCE')).toBe('')
   })
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Button, Modal } from '../ui'
 
 /** Legenda por faixa de PSE (escala CR10 de Borg simplificada). */
@@ -46,7 +46,7 @@ export function PseModal({ exercicioNome, submitting, onConfirm, onClose }: {
             <span className="text-sm text-text-muted mb-1.5">/ 10</span>
           </div>
           <p className="text-center text-sm font-medium text-text-secondary min-h-[1.25rem]">
-            {touched ? pseLabel(valor) : 'Arraste para escolher'}
+            {touched ? pseLabel(valor) : 'Arraste ou toque em um número'}
           </p>
           <input
             type="range"
@@ -56,11 +56,31 @@ export function PseModal({ exercicioNome, submitting, onConfirm, onClose }: {
             value={valor}
             disabled={naoSei}
             onChange={(e) => { setValor(Number(e.target.value)); setTouched(true) }}
+            // Tocar exatamente no 5 (posição inicial) não dispara onChange
+            onPointerDown={() => setTouched(true)}
             aria-label="Percepção de esforço de 0 a 10"
-            className="w-full cursor-pointer"
-            style={{ accentColor: 'var(--color-energy)' }}
+            aria-valuetext={touched ? `${valor}, ${pseLabel(valor)}` : 'Não informado'}
+            className="slider-esforco"
+            style={{ '--pct': `${valor * 10}%` } as CSSProperties}
           />
-          <div className="flex justify-between text-[10px] text-text-muted px-0.5">
+          {/* Alternativa ao arraste: há aparelhos em que a bolinha não responde bem ao dedo. */}
+          <div className="grid grid-cols-11" role="group" aria-label="Escolher esforço tocando no número">
+            {Array.from({ length: 11 }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                disabled={naoSei}
+                aria-pressed={touched && valor === n}
+                onClick={() => { setValor(n); setTouched(true) }}
+                className={`h-11 rounded-lg text-sm tabular-nums transition-colors ${
+                  touched && valor === n ? 'bg-energy/15 font-semibold text-energy' : 'text-text-secondary'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+          <div className="flex justify-between text-xs text-text-muted px-0.5">
             <span>0 · leve</span>
             <span>10 · máximo</span>
           </div>

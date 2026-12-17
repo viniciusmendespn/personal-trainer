@@ -32,3 +32,16 @@ export function fmtSerieExecutada(s: SerieExecutada, { tipo, unidadeCarga, unida
   }
   return `${s.reps != null ? `${s.reps} ${ur}` : '—'}${s.carga ? ` · ${s.carga} ${uc}` : ''}`
 }
+
+/** Reps prescritas → valor inicial do campo de registro do aluno. Texto do personal é livre:
+ * número puro vira ele mesmo; faixa ("8-12", "8 a 12") vira o MENOR valor, para quem só confirma
+ * não registrar mais do que fez. Falha, AMRAP, tempo, pirâmide etc. ficam em branco — não há
+ * número honesto para sugerir. Só vale para FORÇA: em PERFORMANCE o campo é o resultado medido
+ * e gera recorde, então quem informa é o aluno. */
+export function repsSugeridas(reps: string | number | null | undefined, tipo: TipoExercicio): string {
+  if (tipo === 'PERFORMANCE' || reps == null) return ''
+  const m = String(reps).trim().match(/^(\d{1,3})(?:\s*(?:-|–|—|a|à|até)\s*(\d{1,3}))?(?:\s*(?:x|reps?|repetições))?\.?$/i)
+  if (!m) return ''
+  const n = m[2] ? Math.min(Number(m[1]), Number(m[2])) : Number(m[1])
+  return n > 0 ? String(n) : ''
+}

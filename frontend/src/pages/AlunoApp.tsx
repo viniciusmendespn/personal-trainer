@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Dumbbell, TrendingUp, MessageCircle, History, Trophy, Check, ChevronRight, ChevronDown, Video, Timer, Clock, Bell, BellRing, AlertTriangle, HelpCircle, Wrench, X, BarChart3, Camera, Newspaper, Download, UserCircle, User, Flame, Medal, ArrowLeft, Info, Repeat, Zap, AlarmClock, CalendarDays, List } from 'lucide-react'
+import { Play, Dumbbell, TrendingUp, MessageCircle, History, Trophy, Check, ChevronDown, Video, Timer, Clock, Bell, BellRing, AlertTriangle, HelpCircle, Wrench, X, BarChart3, Camera, Newspaper, Download, UserCircle, User, Flame, Medal, ArrowLeft, Info, Repeat, Zap, AlarmClock, CalendarDays, List } from 'lucide-react'
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, ComposedChart, Line,
 } from 'recharts'
@@ -14,6 +14,7 @@ import { AlunoSessaoDetalheCard } from '../components/historico/SessaoDetalheCar
 import { AlunoTreinoDoDiaModal } from '../components/historico/TreinoDoDiaModal'
 import { RecordesList } from '../components/evolucao/RecordesList'
 import { VolumeGruposChart, LegendaGrafico } from '../components/evolucao/VolumeGruposChart'
+import { repsSugeridas } from '../utils/serie'
 import { alunoClient } from '../api/alunoClient'
 import { FichaSaudeBanner } from '../components/aluno/FichaSaude'
 import { FeedGlobalTab } from '../components/feed/FeedGlobalTab'
@@ -251,8 +252,8 @@ function NotifDrawer({ onClose, onNavigate, onOpenChat, onFinanceiro }: {
 }
 
 const FAQ_ALUNO = [
-  { q: 'Como inicio meu treino do dia?', a: 'Na aba Treino, você verá a lista de exercícios prescritos. Toque em "Iniciar Treino" para começar a sessão.' },
-  { q: 'Como registro o peso e as repetições?', a: 'Com a sessão ativa, toque no exercício atual, preencha carga (kg) e repetições para cada série e toque em "Registrar". Repita para cada série.' },
+  { q: 'Como inicio meu treino do dia?', a: 'Na aba Treino, toque em "Ver treino" para conferir os exercícios e depois em "Iniciar Treino", o botão que fica sempre visível na parte de baixo da tela.' },
+  { q: 'Como registro o peso e as repetições?', a: 'Com a sessão ativa, toque em "Registrar reps e carga" no exercício. As repetições já vêm como seu personal prescreveu: corrija se fez diferente, informe a carga (kg) de cada série e toque em "Registrar".' },
   { q: 'Como vejo meu histórico de treinos?', a: 'Acesse a aba "Histórico" na barra inferior. Lá estão todas as suas sessões finalizadas com data, exercícios e séries.' },
   { q: 'Como funcionam os pontos?', a: 'Você ganha pontos por série (1pt), sessão finalizada (8pt), sessão 100% completa (+7pt), novo recorde/PR (10pt), post no feed (3pt) e meta atingida (50pt).' },
   { q: 'O que é o streak e o multiplicador?', a: 'Streak é o número de semanas seguidas em que você treinou. Com 3–8 semanas seus pontos dobram (2x); com 9+ semanas triplicam (3x). Se pular uma semana, o streak zera.' },
@@ -988,10 +989,11 @@ function Hoje({ onVerFeed }: { onVerFeed: (exId: string) => void }) {
       </div>
     )
     return (
-      <div className="space-y-3">
+      <div className="space-y-3 pb-2">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setPreviewId(null)}
+            aria-label="Voltar para a lista de treinos"
             className="p-1 -ml-1 text-text-muted hover:text-text transition-colors"
           >
             <ArrowLeft size={20} />
@@ -1076,14 +1078,21 @@ function Hoje({ onVerFeed }: { onVerFeed: (exId: string) => void }) {
           </div>
         )}
 
-        <Button
-          variant="energy"
-          className="w-full"
-          onClick={() => start.mutate(previewId)}
-          disabled={start.isPending || previewExs.isLoading}
-        >
-          {start.isPending ? 'Iniciando…' : 'Iniciar Treino'}
-        </Button>
+        {/* Flutua acima da navegação para estar à mão sem rolar o treino inteiro. `mr-16` reserva
+            o espaço do FAB do chat, que fica na mesma linha (bottom 5rem, 48px). */}
+        <div className="sticky z-30 mr-16" style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
+          <Button
+            variant="energy"
+            className="w-full h-12 text-base font-semibold shadow-lg"
+            onClick={() => start.mutate(previewId)}
+            disabled={start.isPending || previewExs.isLoading}
+          >
+            <span className="flex items-center justify-center gap-2">
+              <Play size={18} fill="currentColor" />
+              {start.isPending ? 'Iniciando…' : 'Iniciar Treino'}
+            </span>
+          </Button>
+        </div>
       </div>
     )
   }
@@ -1627,6 +1636,9 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
   const circuitoRounds = !pontuavel && (bloco?.params?.rounds ?? 0) > 1 ? bloco!.params!.rounds! : undefined
   const sufixoBloco = sufixoPrescricaoBloco(bloco)
 
+  const tipo = normalizeTipoExercicio(ex.tipo_exercicio)
+  // As reps já nascem com o prescrito (o aluno só corrige o que fez diferente); a carga não,
+  // porque é ela que define recorde e volume.
   const buildRows = (v: ExercicioSubstituto | null) => {
     const variantNome = v?.nome ?? null
     const registradoNome = ex.substituto_executado ?? null
@@ -1638,17 +1650,25 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
       // Circuito: a prescrição é POR ROUND — uma linha de registro por round (Rd 1, Rd 2…)
       const p = prescritas?.[0]
       return Array.from({ length: circuitoRounds }, () => ({
-        carga: '', reps: '', repsHint: p?.reps ? String(p.reps) : '', cargaHint: p?.carga ? String(p.carga) : '', aquecimento: !!p?.aquecimento,
+        carga: '', reps: repsSugeridas(p?.reps, tipo), repsHint: p?.reps ? String(p.reps) : '', cargaHint: p?.carga ? String(p.carga) : '', aquecimento: !!p?.aquecimento,
       }))
     }
     if (prescritas?.length) {
       return prescritas.flatMap((p) =>
-        Array.from({ length: p.series }, () => ({ carga: '', reps: '', repsHint: p.reps ? String(p.reps) : '', cargaHint: p.carga ? String(p.carga) : '', aquecimento: !!p.aquecimento }))
+        Array.from({ length: p.series }, () => ({ carga: '', reps: repsSugeridas(p.reps, tipo), repsHint: p.reps ? String(p.reps) : '', cargaHint: p.carga ? String(p.carga) : '', aquecimento: !!p.aquecimento }))
       )
     }
-    return Array.from({ length: ex.series ?? 1 }, () => ({ carga: '', reps: '', repsHint: '', cargaHint: ex.carga_prescrita ?? '', aquecimento: false }))
+    return Array.from({ length: ex.series ?? 1 }, () => ({ carga: '', reps: repsSugeridas(ex.reps_prescritas, tipo), repsHint: ex.reps_prescritas ?? '', cargaHint: ex.carga_prescrita ?? '', aquecimento: false }))
   }
-  const [rows, setRows] = useState(() => rascunhoInicial?.rows ?? buildRows(variante))
+  // `base` = as linhas como foram montadas: reps pré-preenchidas não são algo que o aluno digitou,
+  // então só conta como rascunho o que difere daqui.
+  const [base, setBase] = useState(() => buildRows(variante))
+  const [rows, setRows] = useState(() => rascunhoInicial?.rows ?? base)
+  const remontarRows = (v: ExercicioSubstituto | null) => {
+    const novas = buildRows(v)
+    setBase(novas)
+    setRows(novas)
+  }
   const upd = (i: number, f: 'carga' | 'reps', v: string) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [f]: v } : r)))
   const removeRow = (i: number) => setRows((rs) => rs.filter((_, j) => j !== i))
@@ -1656,12 +1676,11 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
 
   function escolherVariante(item: ExercicioSubstituto | null) {
     setVariante(item)
-    setRows(buildRows(item))
+    remontarRows(item)
     setPr(null)
     salvoRef.current = false
   }
 
-  const tipo = normalizeTipoExercicio(ex.tipo_exercicio)
   // 2ª medida em PERFORMANCE (spec CROSSFIT §3.6): personal preencheu unidade_carga →
   // aluno registra também esse campo (contextual: histórico/última vez; PR segue na métrica).
   const temSegundaMetrica = tipo === 'PERFORMANCE' && !!ex.unidade_carga
@@ -1672,7 +1691,9 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
 
   // Persiste o que está em edição, mas só quando há algo digitado — senão o storage encheria
   // de linhas vazias de todo exercício do treino. Deixar de estar sujo apaga o rascunho.
-  const sujo = rows.some((r) => r.carga.trim() || r.reps.trim()) || !!cargaAnotada.trim()
+  const sujo = rows.length !== base.length
+    || rows.some((r, i) => r.carga !== base[i].carga || r.reps !== base[i].reps)
+    || cargaAnotada.trim() !== (ex.registrado?.[0]?.carga ?? '')
   useEffect(() => {
     if (salvoRef.current) return
     if (sujo) {
@@ -1690,7 +1711,7 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
     vibrar('toque')
     if (!open) {
       if (salvoRef.current || !sujo) {
-        setRows(buildRows(variante))
+        remontarRows(variante)
         setCargaAnotada(ex.registrado?.[0]?.carga ?? '')
         salvoRef.current = false
       }
@@ -1783,16 +1804,17 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
         />
       )}
       <div className="flex items-center gap-1">
-        <button className="flex-1 flex items-center justify-between text-left min-w-0"
+        <button className="flex-1 flex items-center justify-between gap-2 text-left min-w-0 min-h-11"
           type="button"
           aria-expanded={open}
           onClick={alternarAberto}>
           <span className="min-w-0">
-            <ExpandableText text={nomeAtivo} className={`font-medium block ${ex.aquecimento ? 'text-text-secondary' : ''}`}>
+            {/* Nome inteiro, sem ExpandableText: ele captura o toque, e tocar no nome tem de abrir o registro. */}
+            <span className={`font-medium block break-words ${ex.aquecimento ? 'text-text-secondary' : ''}`}>
               {nomeAtivo}
               {ex.aquecimento && <span className="ml-1.5 text-[10px] text-warning align-middle">aquecimento</span>}
               {variante && <span className="ml-1.5 text-[10px] text-accent align-middle">substituto</span>}
-            </ExpandableText>
+            </span>
             <span className="block mt-0.5">
               {seriesAtivas?.length && (pontuavel || sufixoBloco)
                 ? <span className="text-xs text-text-muted">
@@ -1805,50 +1827,39 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
               }
             </span>
           </span>
-          {/* Um slot só carrega os dois estados: cor = registrado, rotação = aberto. Fechado e
-              registrado vira ✓, mesma regra dos chips do registrado logo abaixo. */}
-          {feito && !open ? (
-            <Check size={16} className="text-success shrink-0" />
-          ) : (
-            <ChevronRight
-              size={16}
-              className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${
-                open ? 'rotate-90' : ''
-              } ${feito ? 'text-success' : 'text-text-muted'}`}
-            />
-          )}
+          {feito && <Check size={20} className="text-success shrink-0" />}
         </button>
         <button
           onClick={() => onAbrirCronometro(ex.intervalo_s, nomeAtivo)}
           aria-label="Cronômetro de descanso"
-          className="shrink-0 text-accent hover:text-accent-hover transition-colors p-1"
+          className="shrink-0 text-accent hover:text-accent-hover transition-colors p-2"
         >
-          <AlarmClock size={15} />
+          <AlarmClock size={18} />
         </button>
         {temSubstitutos && (
           <button
             onClick={() => setSubstitutosOpen(true)}
             aria-label="Trocar exercício"
-            className="shrink-0 text-accent hover:text-accent-hover transition-colors p-1"
+            className="shrink-0 text-accent hover:text-accent-hover transition-colors p-2"
           >
-            <Repeat size={15} />
+            <Repeat size={18} />
           </button>
         )}
         {temRecursos && (
           <button
             onClick={() => setRecursosOpen(true)}
             aria-label="Ver recursos educacionais"
-            className="shrink-0 text-accent hover:text-accent-hover transition-colors p-1"
+            className="shrink-0 text-accent hover:text-accent-hover transition-colors p-2"
           >
-            <Info size={15} />
+            <Info size={18} />
           </button>
         )}
         <button
           onClick={() => onVerFeed(chaveExercicio(ex.nome))}
           aria-label="Ver feed do exercício"
-          className="shrink-0 text-accent hover:text-accent-hover transition-colors p-1"
+          className="shrink-0 text-accent hover:text-accent-hover transition-colors p-2"
         >
-          <MessageCircle size={15} />
+          <MessageCircle size={18} />
         </button>
       </div>
 
@@ -1886,6 +1897,25 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
           })}
         </div>
       )}
+
+      {/* Abre/fecha o registro na largura toda do card — a setinha de 16px era difícil de acertar. */}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={alternarAberto}
+        className={`mt-3 w-full min-h-11 flex items-center justify-center gap-2 rounded-lg border text-sm font-medium transition-colors ${
+          open || feito
+            ? 'border-border text-text-secondary hover:text-text'
+            : 'border-energy/40 bg-energy/10 text-energy'
+        }`}
+      >
+        {open ? 'Recolher'
+          : feito ? 'Editar registro'
+          : pontuavel ? 'Anotar carga'
+          : !mostraCarga || tipo === 'PERFORMANCE' ? 'Registrar resultado'
+          : 'Registrar reps e carga'}
+        <ChevronDown size={20} className={`transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+      </button>
 
       {open && pontuavel && (
         <div className="mt-3 space-y-2">
@@ -1949,6 +1979,11 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
             </div>
           )}
 
+          {!feito && base.some((r) => r.reps) && (
+            <p className="text-xs text-text-muted">
+              As repetições já vêm como seu personal prescreveu. Se fez diferente, é só corrigir.
+            </p>
+          )}
           {rows.map((r, i) => (
             <div key={i} className="flex gap-2 items-center">
               <span className="text-xs text-text-muted w-12">
@@ -1962,6 +1997,7 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
                   inputMode="decimal"
                   placeholder={r.repsHint || '0'}
                   value={r.reps}
+                  onFocus={(e) => e.target.select()}
                   onChange={(e) => upd(i, 'reps', e.target.value.replace(/[^\d.]/g, ''))}
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-text-muted pointer-events-none">

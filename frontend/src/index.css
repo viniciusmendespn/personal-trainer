@@ -72,3 +72,51 @@
   outline: 2px solid #0d9488;
   outline-offset: 2px;
 }
+
+/* Slider de esforço (PSE) do app do aluno: bolinha de 36px e faixa de toque de 48px.
+   touch-action: none impede o navegador de tomar o arraste como rolagem da tela. */
+.slider-esforco {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.slider-esforco::-webkit-slider-runnable-track {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-energy) var(--pct, 50%), var(--color-border) var(--pct, 50%));
+}
+.slider-esforco::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -11px;
+  border: 4px solid var(--color-surface-elevated);
+  border-radius: 50%;
+  background: var(--color-energy);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+.slider-esforco::-moz-range-track {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-border);
+}
+.slider-esforco::-moz-range-progress {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-energy);
+}
+.slider-esforco::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 4px solid var(--color-surface-elevated);
+  border-radius: 50%;
+  background: var(--color-energy);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.45);
+}
+.slider-esforco:focus-visible { outline: 2px solid var(--color-energy); outline-offset: 2px; border-radius: 999px; }

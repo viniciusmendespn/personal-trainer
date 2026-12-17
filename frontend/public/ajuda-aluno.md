@@ -71,20 +71,20 @@ Quando você tem mais de um treino cadastrado (ex.: Treino A, Treino B), eles ap
 #### Como ver o treino antes de iniciar
 1. Na aba **Treino**, toque em **"Ver treino"** sobre o treino do dia
 2. Você vê a lista completa de exercícios com séries, repetições, carga prescrita e observações do personal, sem ainda começar a sessão
-3. Toque em **"Iniciar Treino"** nessa tela de pré-visualização para começar, ou na seta para voltar
+3. Toque em **"Iniciar Treino"**, o botão que fica sempre visível na parte de baixo dessa tela, para começar, ou na seta para voltar
 
 #### Como iniciar um treino
-1. Na aba **Treino**, você verá a lista de exercícios
-2. Toque em **"Iniciar Treino"**
+1. Na aba **Treino**, toque em **"Ver treino"**
+2. Toque em **"Iniciar Treino"** (na parte de baixo da tela, não precisa rolar até o fim)
 3. O app abre a sessão ativa — você avança exercício por exercício
 
 #### Como registrar séries durante o treino
-1. Com a sessão ativa, toque no exercício atual
+1. Com a sessão ativa, toque em **"Registrar reps e carga"** no exercício (tocar no nome também abre)
 2. Para cada série, preencha os campos de acordo com o **tipo do exercício**:
 
    **Força (halteres, barras, máquinas):**
    - **Carga** (ex: kg ou lb) — quanto você levantou
-   - **Repetições** — quantas repetições fez
+   - **Repetições** — já vêm preenchidas com o que seu personal prescreveu; corrija se fez diferente. Quando ele prescreve uma faixa (ex.: 8-12), vem o menor número. Em prescrições como "até a falha", o campo vem em branco
 
    **Performance (cardio, tempo, distância, peso corporal, voltas…):**
    - **Um único valor por série** na unidade definida pelo seu personal (ex.: minutos, km, voltas, reps)
@@ -96,9 +96,9 @@ Quando você tem mais de um treino cadastrado (ex.: Treino A, Treino B), eles ap
    — eles não geram recorde, volume nem pontos. Registre-os como qualquer exercício (em circuitos,
    uma linha por round: Rd 1, Rd 2…).
 
-3. Toque em **"Registrar"** para confirmar a série
-4. Repita para cada série do exercício
-5. Toque em **"Próximo Exercício"** para avançar
+3. Preencha todas as séries do exercício e toque em **"Registrar"**
+4. Informe o **esforço de 0 a 10**, arrastando a bolinha ou tocando direto no número (ou marque "Não sei dizer")
+5. Siga para o próximo exercício, na ordem que preferir
 
 #### Treinos de CrossFit — blocos, timer e resultado do WOD
 Se o seu treino tem **blocos** (ex.: Aquecimento → A) Força → C) Metcon), o app mostra os exercícios agrupados por parte:
