@@ -182,8 +182,15 @@ def query_between(pk: str, sk_low: str, sk_high: str, projection: list[str] | No
         nomes = {f"#p{i}": attr for i, attr in enumerate(projection)}
         kwargs["ProjectionExpression"] = ", ".join(nomes)
         kwargs["ExpressionAttributeNames"] = nomes
-    resp = _get_table().query(**kwargs)
-    return resp.get("Items", [])
+    # Pagina: o limite de 1 MB vale sobre o item lido (antes da projeção), então uma janela
+    # longa — o ano inteiro da retrospectiva — pode vir cortada numa página só.
+    items: list[dict] = []
+    while True:
+        resp = _get_table().query(**kwargs)
+        items.extend(resp.get("Items", []))
+        if not resp.get("LastEvaluatedKey"):
+            return items
+        kwargs["ExclusiveStartKey"] = resp["LastEvaluatedKey"]
 
 
 def query_gsi1_last(gsi1pk: str, limit: int = 1) -> list[dict]:

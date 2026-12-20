@@ -15,7 +15,7 @@ from app.models.sessao import FinishBody
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
 from app.models.postagem import MidiaRef, PostagemCreate, PostagemTipo
-from app.services import agent_service, alerta_service, anotif_service, badge_service, conhecimento_service, correcao_service, feed_global_service, ferias_service, ficha_service, financeiro_service, locale_service, media_service, meta_service, notif_service, pontos_service, postagem_service, sessao_service
+from app.services import agent_service, alerta_service, anotif_service, badge_service, conhecimento_service, correcao_service, feed_global_service, ferias_service, ficha_service, financeiro_service, locale_service, media_service, meta_service, notif_service, pontos_service, postagem_service, retrospectiva_service, sessao_service
 from app.utils import init_series_prescritas, new_id, now_iso, treinos_validos, tz_valido
 
 router = APIRouter(prefix="/v1/aluno", tags=["app-aluno"])
@@ -774,6 +774,14 @@ def get_pontos(ctx: dict = Depends(get_current_aluno)):
     result["streak_maximo"] = int(st.get("streak_maximo", 0))
     result["multiplicador_atual"] = pontos_service.multiplicador_streak(streak_atual)
     return result
+
+
+@router.get("/retrospectiva")
+def retrospectiva(ano: Optional[int] = None, ctx: dict = Depends(get_current_aluno)):
+    """Retrospectiva anual do aluno ("Seu 2026") — derivada das sessões do ano, com cache curto."""
+    if ano is not None and not 2024 <= ano <= 2100:
+        raise HTTPException(400, "Ano inválido")
+    return retrospectiva_service.retrospectiva_aluno(ctx["aluno_id"], ctx.get("personal_id"), ano)
 
 
 @router.get("/badges")

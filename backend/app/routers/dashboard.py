@@ -2,16 +2,24 @@
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.dependencies import get_current_personal_id
 from app.models.enums import SessaoStatus
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
-from app.services import financeiro_service, locale_service, media_service, notif_service
+from app.services import financeiro_service, locale_service, media_service, notif_service, retrospectiva_service
 from app.services.sessao_service import SESSAO_LIMITE_S
 
 router = APIRouter(prefix="/v1", tags=["dashboard"])
+
+
+@router.get("/retrospectiva")
+def retrospectiva(ano: int | None = None, personal_id: str = Depends(get_current_personal_id)):
+    """Retrospectiva anual do personal ("Seu 2026 como treinador") — agregados da partição PT#."""
+    if ano is not None and not 2024 <= ano <= 2100:
+        raise HTTPException(400, "Ano inválido")
+    return retrospectiva_service.retrospectiva_personal(personal_id, ano)
 
 
 @router.get("/dashboard")

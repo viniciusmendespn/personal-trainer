@@ -19,6 +19,7 @@ import { ConectarIaInicio } from '../components/ConectarIaInicio'
 import { tempoRelativo, diaLocal, hojeNoFuso, diaIsoNoFuso, horaNoFuso } from '../utils/datetime'
 import { useTimezone } from '../hooks/useTimezone'
 import { formatBRL } from '../utils/currency'
+import { RetroPersonalEntrada } from '../components/retro/RetroPersonal'
 
 const chartTip = {
   background: 'var(--color-surface-elevated)',
@@ -171,6 +172,8 @@ export function DashboardPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-4">
       <h2 className="font-display text-xl font-semibold">Visão geral</h2>
+
+      <RetroPersonalEntrada />
 
       <ConectarIaInicio />
 

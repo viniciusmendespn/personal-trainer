@@ -50,6 +50,7 @@ import { chaveExercicio } from '../utils/normalizeText'
 import { lerRascunho, limparRascunhoEx, limparRascunhoSessao, salvarRascunhoEx } from '../utils/rascunhoSessao'
 import { vibrar } from '../utils/haptics'
 import { baixarTreinoPdf } from '../utils/baixarTreinoPdf'
+import { RetroAlunoEntrada } from '../components/retro/RetroAluno'
 
 const chartTip = {
   background: 'var(--color-surface-elevated)',
@@ -573,6 +574,7 @@ export function AlunoApp() {
             </div>
           ) : (
             <div className="space-y-3 pt-2">
+              <RetroAlunoEntrada />
               <PontosWidget onVerRanking={() => setShowRanking(true)} />
               <StreakBanner />
               <Hoje onVerFeed={(exId) => handleNotifNavigate('evolucao', exId)} />

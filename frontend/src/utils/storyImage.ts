@@ -85,3 +85,14 @@ export async function buildStoryPng(
   const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1080 } }).render().asPng()
   return new Blob([new Uint8Array(png)], { type: 'image/png' })
 }
+
+/** Rasteriza qualquer árvore Satori (só elementos host) num PNG 1080×1920 — usado pela retrospectiva. */
+export async function renderSatoriPng(tree: import('react').ReactElement): Promise<Blob> {
+  const [fonts] = await Promise.all([loadFonts(), ensureResvg()])
+  const svg = await satori(tree, { width: 1080, height: 1920, fonts })
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: 1080 } }).render().asPng()
+  return new Blob([new Uint8Array(png)], { type: 'image/png' })
+}
+
+/** URL pública → dataURL (o Satori embute a imagem; evita asset externo no SVG). */
+export { toDataUrl }
