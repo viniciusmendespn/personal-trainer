@@ -155,7 +155,7 @@ export function RetroPersonalEntrada() {
   return (
     <>
       <RetroBanner ano={data.ano}
-        titulo={`Sua retrospectiva ${data.ano} chegou 🎉`}
+        titulo={`Sua retrospectiva ${data.ano} 🎉`}
         subtitulo={`${fmtInt(data.sessoes)} treinos dos seus alunos ✨`}
         onAbrir={() => { precarregarIlustracoes(['prancheta', 'halteres', 'podio', 'moedas', 'trofeu', 'brinde']); setAberto(true) }} />
       {aberto && <RetroStories slides={slides} onClose={() => setAberto(false)} />}

@@ -24,17 +24,18 @@ export function RetroBanner({ ano, titulo, subtitulo, onAbrir }: {
   return (
     <div className="retro-banner-shine retro-rise relative overflow-hidden rounded-xl border border-white/10 text-white"
       style={{ background: '#07060b url(/retro/banner-retro.webp) center / cover no-repeat' }}>
-      <div className="relative flex items-center gap-3 pl-3 pr-1.5 py-2.5">
-        <span className="retro-float text-xl shrink-0" aria-hidden>🎆</span>
-        <button onClick={abrir} className="flex-1 min-w-0 text-left">
-          <p className="font-display font-semibold text-sm leading-tight">{titulo}</p>
-          <p className="text-xs text-white/70 leading-snug mt-0.5">{subtitulo}</p>
+      {/* A faixa inteira abre a retrospectiva; só o ✕ fica de fora. */}
+      <div className="relative flex items-center">
+        <button onClick={abrir} aria-label="Ver minha retrospectiva"
+          className="flex-1 min-w-0 flex items-center gap-3 pl-3 pr-1 py-2.5 text-left active:scale-[.99] transition-transform">
+          <span className="retro-float text-xl shrink-0" aria-hidden>🎆</span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-display font-semibold text-sm leading-tight">{titulo}</span>
+            <span className="block text-xs text-white/70 leading-snug mt-0.5">{subtitulo}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-white/70" aria-hidden />
         </button>
-        <button onClick={abrir}
-          className="shrink-0 inline-flex items-center gap-0.5 rounded-full border border-white/20 bg-white/5 text-white/85 text-[11px] font-medium pl-2.5 pr-1.5 py-1 hover:bg-white/10 active:scale-95 transition">
-          Ver <ChevronRight size={12} />
-        </button>
-        <button onClick={fechar} aria-label="Dispensar" className="shrink-0 p-1 text-white/50 hover:text-white">
+        <button onClick={fechar} aria-label="Dispensar" className="shrink-0 self-stretch px-2.5 text-white/50 hover:text-white">
           <X size={14} />
         </button>
       </div>
