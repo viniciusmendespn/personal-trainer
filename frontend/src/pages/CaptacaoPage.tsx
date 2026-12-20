@@ -210,7 +210,10 @@ function ProximoPassoModal({ convertido, onClose, onAbrirAluno }: {
     queryFn: () => alunosApi.gerarLink(convertido.aluno_id),
   })
   const { data: template } = useQuery({ queryKey: ['anamnese-template'], queryFn: anamneseApi.getTemplate })
-  const comFicha = (template?.perguntas?.length ?? 0) > 0
+  const temPerguntas = (template?.perguntas?.length ?? 0) > 0
+  // Ficha sob demanda: só vai junto se o personal deixar marcado.
+  const [pedirFicha, setPedirFicha] = useState(true)
+  const comFicha = temPerguntas && pedirFicha
 
   return (
     <Modal open onClose={onClose} title={convertido.ja_existia ? 'Já estava cadastrado' : 'Cadastro criado!'}>
@@ -220,12 +223,22 @@ function ProximoPassoModal({ convertido, onClose, onAbrirAluno }: {
             ? `${convertido.nome} já estava entre seus alunos com esse WhatsApp — o lead foi marcado como convertido.`
             : `${convertido.nome} já está entre seus alunos, com os dados deixados no contato.`}
           {' '}Próximo passo: mandar o app.
-          {comFicha && ' Ao abrir o app, a ficha de saúde já aparece para responder — você recebe um aviso quando ela for enviada.'}
+          {comFicha && ' Ao abrir o app, a ficha de saúde aparece para responder — você recebe um aviso quando ela for enviada.'}
         </p>
+        {temPerguntas && (
+          <label className="flex items-center gap-2 text-sm text-text-secondary">
+            <input type="checkbox" checked={pedirFicha} onChange={(e) => setPedirFicha(e.target.checked)} className="accent-energy" />
+            Pedir a ficha de saúde junto
+          </label>
+        )}
         <Button
           variant="energy" className="w-full"
           disabled={!link?.link}
-          onClick={() => link?.link && abrirWhatsApp(convertido.telefone, mensagemConviteApp(convertido.nome, link.link, comFicha))}
+          onClick={() => {
+            if (!link?.link) return
+            abrirWhatsApp(convertido.telefone, mensagemConviteApp(convertido.nome, link.link, comFicha))
+            if (comFicha) void anamneseApi.solicitarFicha(convertido.aluno_id).catch(() => undefined)
+          }}
         >
           <span className="flex items-center justify-center gap-2"><Send size={16} /> Enviar app pelo WhatsApp</span>
         </Button>

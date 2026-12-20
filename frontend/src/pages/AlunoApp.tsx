@@ -170,6 +170,7 @@ const ANOTIF_ICON: Record<string, React.ReactNode> = {
   NOVO_POST_FEED: <Newspaper size={14} className="text-accent-hover" />,
   COBRANCA_VENCER: <Clock size={14} className="text-warning" />,
   COBRANCA_VENCIDA: <AlertTriangle size={14} className="text-danger" />,
+  FICHA_SOLICITADA: <Check size={14} className="text-energy" />,
 }
 
 const DEEP_LINK_TIPOS = ['DOR_RESPONDIDA', 'DUVIDA_RESPONDIDA', 'CORRECAO_EXERCICIO', 'MIDIA_PERSONAL']

@@ -208,6 +208,8 @@ export interface ProximoTreino {
 
 export interface FichaSaude {
   pendente: boolean
+  /** Quando o personal pediu a ficha (ela só aparece no app depois do pedido). */
+  solicitada_em?: string | null
   mensagem_boas_vindas: string
   perguntas: PerguntaAnamnese[]
   respostas: Record<string, unknown>

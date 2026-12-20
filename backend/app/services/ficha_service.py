@@ -5,6 +5,9 @@ aluno → o aluno abre o app e responde a ficha. Nada do que já se sabe é perg
 nome, telefone e objetivos vêm do lead; e-mail e nascimento só aparecem se o personal os pede
 no template E o perfil ainda não os tem.
 
+Sob demanda: a ficha só aparece no app depois que o personal pede (`solicitar`, botão no
+perfil do aluno ou na conversão da captação). Antes disso o aluno não vê banner nenhum.
+
 Substitui o antigo link de auto-cadastro (/cadastro?token=), que pedia tudo de novo, criava
 o aluno sem conversa e era de uso único — o segundo prospect via "link inválido".
 """
@@ -12,12 +15,35 @@ from fastapi import HTTPException
 
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
-from app.services import anamnese_padrao, notif_service
+from app.services import anamnese_padrao, anotif_service, notif_service
 from app.utils import now_iso
 
 
 def _vazio(valor) -> bool:
     return valor is None or (isinstance(valor, str) and not valor.strip())
+
+
+def pendente(perguntas: list, solicitada_em: str | None, resposta: dict) -> bool:
+    """A ficha só aparece para o aluno quando o PERSONAL pede (sob demanda) e enquanto não
+    houver resposta posterior ao pedido. Pedir de novo depois de respondida = pedir atualização."""
+    if not perguntas or not solicitada_em:
+        return False
+    respondida_em = resposta.get("preenchido_em") or resposta.get("atualizado_em") or ""
+    if not resposta.get("respostas"):
+        return True
+    return str(respondida_em) < str(solicitada_em)
+
+
+def solicitar(aluno_id: str, personal_id: str) -> dict:
+    """O personal pede a ficha: marca o pedido no perfil e avisa o aluno no app (sino + push)."""
+    agora = now_iso()
+    perfil = repo.update_item_if_exists(keys.pk_aluno(aluno_id), keys.SK_PROFILE,
+                                        {"ficha_solicitada_em": agora})
+    if perfil is None:
+        raise HTTPException(404, "Aluno não encontrado")
+    anotif_service.criar(aluno_id, "FICHA_SOLICITADA", "Seu personal pediu sua ficha de saúde",
+                         "Leva uns 3 minutos e é com ela que ele monta o seu treino.")
+    return {"ficha_solicitada_em": agora}
 
 
 def estado(aluno_id: str, personal_id: str) -> dict:
@@ -26,9 +52,10 @@ def estado(aluno_id: str, personal_id: str) -> dict:
     perguntas = template.get("perguntas") or []
     resposta = repo.get_item(keys.pk_aluno(aluno_id), keys.SK_ANAMNESE_ALUNO) or {}
     perfil = repo.get_item(keys.pk_aluno(aluno_id), keys.SK_PROFILE) or {}
-    respondida = bool(resposta.get("respostas"))
+    solicitada_em = perfil.get("ficha_solicitada_em")
     return {
-        "pendente": bool(perguntas) and not respondida,
+        "pendente": pendente(perguntas, solicitada_em, resposta),
+        "solicitada_em": solicitada_em,
         "mensagem_boas_vindas": template.get("mensagem_boas_vindas") or "",
         "perguntas": perguntas,
         "respostas": resposta.get("respostas") or {},

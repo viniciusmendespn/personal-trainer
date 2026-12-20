@@ -1,16 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ClipboardList, ChevronRight, Loader2 } from 'lucide-react'
 import { alunoApi, type FichaSaude } from '../../api/alunoApp'
 import { Button, Input, Modal } from '../ui'
 import { PerguntaField } from '../anamnese/PerguntaField'
 
-/** Convite para a ficha de saúde no topo do app — some quando respondida.
- *  Último passo do funil: o aluno chegou pela captação, conversou com o personal e foi
- *  convertido; aqui responde só o que ainda não se sabe dele. */
+/** Ficha de saúde SOB DEMANDA: só aparece depois que o personal pede (o backend decide
+ *  `pendente`). No primeiro acesso após cada pedido a ficha abre sozinha; depois fica só o
+ *  aviso no topo até o aluno responder. */
 export function FichaSaudeBanner() {
   const [aberta, setAberta] = useState(false)
-  const { data } = useQuery({ queryKey: ['aluno-ficha'], queryFn: alunoApi.ficha, retry: false, staleTime: Infinity })
+  const { data } = useQuery({ queryKey: ['aluno-ficha'], queryFn: alunoApi.ficha, retry: false, staleTime: 5 * 60_000 })
+  useEffect(() => {
+    if (!data?.pendente || !data.solicitada_em) return
+    const chave = `ficha-aberta-${data.solicitada_em}`
+    try {
+      if (localStorage.getItem(chave)) return
+      localStorage.setItem(chave, '1')
+    } catch { /* modo privado: só não abre sozinha */ return }
+    setAberta(true)
+  }, [data?.pendente, data?.solicitada_em])
   if (!data?.pendente) return null
   return (
     <>
@@ -20,8 +29,8 @@ export function FichaSaudeBanner() {
       >
         <ClipboardList size={20} className="text-energy shrink-0" />
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold text-text">Preencha sua ficha de saúde</span>
-          <span className="block text-xs text-text-secondary">Leva uns 3 minutos e é com ela que seu personal monta o seu treino.</span>
+          <span className="block text-sm font-semibold text-text">Seu personal pediu sua ficha de saúde</span>
+          <span className="block text-xs text-text-secondary">Leva uns 3 minutos e é com ela que ele monta o seu treino.</span>
         </span>
         <ChevronRight size={18} className="text-text-muted shrink-0" />
       </button>

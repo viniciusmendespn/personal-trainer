@@ -679,6 +679,29 @@ function QuestionarioSaudeCard({ alunoId, nome, telefone, link }: {
     queryKey: ['aluno-anamnese', alunoId],
     queryFn: () => anamneseApi.getAlunoAnamnese(alunoId),
   })
+  const qc = useQueryClient()
+  const { show } = useToast()
+  const solicitar = useMutation({
+    mutationFn: () => anamneseApi.solicitarFicha(alunoId),
+    onSuccess: (r) => {
+      qc.setQueryData(['aluno-anamnese', alunoId], (old: object | null | undefined) => ({ ...(old ?? {}), ...r }))
+      show('Pedido registrado: a ficha aparece no app do aluno.', 'success')
+    },
+    onError: () => show('Não consegui registrar o pedido. Tente de novo.', 'error'),
+  })
+  // Ficha sob demanda: o pedido é o que faz a ficha aparecer no app. O WhatsApp abre antes do
+  // await (window.open depois de await vira popup bloqueado).
+  function pedirFicha(atualizar: boolean) {
+    if (link) {
+      const primeiro = nome.trim().split(/\s+/)[0] || ''
+      abrirWhatsApp(telefone, atualizar
+        ? `Oi${primeiro ? `, ${primeiro}` : ''}! Pode atualizar sua ficha de saúde no app? Leva uns 3 minutos: ${link}`
+        : mensagemConviteApp(nome, link, true))
+    }
+    solicitar.mutate()
+  }
+  const solicitadaEm = resposta?.ficha_solicitada_em
+  const fmtPedido = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
   const header = (
     <p className="text-sm font-medium text-text-secondary mb-3 flex items-center gap-1">
@@ -708,13 +731,12 @@ function QuestionarioSaudeCard({ alunoId, nome, telefone, link }: {
       <Card variant="elevated">
         {header}
         <p className="text-xs text-text-muted mb-3">
-          Ainda não respondida. A ficha aparece para o aluno assim que ele abre o app — você recebe um aviso quando ele enviar.
+          {solicitadaEm
+            ? `Ainda não respondida. Pedido enviado em ${fmtPedido(solicitadaEm)}: a ficha aparece no app do aluno até ele responder, e você recebe um aviso quando ele enviar.`
+            : 'Ainda não pedida. A ficha só aparece no app do aluno depois que você pedir.'}
         </p>
-        <Button
-          variant="outline" size="sm" disabled={!link}
-          onClick={() => link && abrirWhatsApp(telefone, mensagemConviteApp(nome, link, true))}
-        >
-          <span className="flex items-center gap-1"><Send size={14} /> Pedir pelo WhatsApp</span>
+        <Button variant="outline" size="sm" disabled={solicitar.isPending} onClick={() => pedirFicha(false)}>
+          <span className="flex items-center gap-1"><Send size={14} /> {solicitadaEm ? 'Pedir de novo pelo WhatsApp' : 'Pedir ficha pelo WhatsApp'}</span>
         </Button>
       </Card>
     )
@@ -756,6 +778,14 @@ function QuestionarioSaudeCard({ alunoId, nome, telefone, link }: {
             Respondido por {resposta.preenchido_por === 'PERSONAL' ? 'personal' : 'aluno'} em {new Date(resposta.preenchido_em).toLocaleString('pt-BR')}
           </p>
         )}
+        <div className="pt-1 flex flex-wrap items-center gap-2">
+          <Button variant="ghost" size="sm" disabled={solicitar.isPending} onClick={() => pedirFicha(true)}>
+            <span className="flex items-center gap-1"><RefreshCw size={13} /> Pedir atualização ao aluno</span>
+          </Button>
+          {solicitadaEm && resposta?.preenchido_em && solicitadaEm > resposta.preenchido_em && (
+            <span className="text-[11px] text-warning">Atualização pedida em {fmtPedido(solicitadaEm)}</span>
+          )}
+        </div>
       </div>
     </Card>
   )

@@ -3,6 +3,9 @@
 O que estes testes travam é a promessa ao aluno de "não preencher nada repetido": o que veio
 do lead (nome, telefone, objetivos) nunca é perguntado de novo, e e-mail/nascimento só são
 pedidos se o perfil ainda não os tem. E que a ficha não some do app antes de ser respondida.
+
+A ficha é SOB DEMANDA: só aparece no app depois que o personal pede
+(POST /v1/alunos/{id}/ficha/solicitar). Pedir de novo depois de respondida = pedir atualização.
 """
 import pytest
 from fastapi.testclient import TestClient
@@ -50,8 +53,15 @@ def test_lead_convertido_herda_contato_e_ficha_fica_pendente(cliente):
     assert perfil["telefone"] == "5531999998888"
     assert perfil["objetivos"] == ["Hipertrofia"]
 
+    # Sem pedido do personal, o aluno não vê a ficha.
+    assert tc.get("/v1/aluno/ficha").json()["pendente"] is False
+    assert tc.post(f"/v1/alunos/{aluno_id}/ficha/solicitar").status_code == 200
+
     ficha = tc.get("/v1/aluno/ficha").json()
     assert ficha["pendente"] is True
+    assert ficha["solicitada_em"]
+    assert [n for n in repo.query_pk(keys.pk_aluno(aluno_id), keys.sk_anotif("", "")[:6])
+            if n.get("tipo") == "FICHA_SOLICITADA"]
     assert ficha["perguntas"]
     # Nada de nome/telefone/objetivo na ficha: já vieram do lead.
     assert not any(p["key"] in ("nome", "telefone", "objetivos") for p in ficha["perguntas"])
@@ -108,6 +118,9 @@ def test_responder_grava_completa_perfil_e_avisa_personal(cliente):
     ponteiro = repo.get_item(keys.pk_personal(PERSONAL), keys.sk_aluno_pointer(aluno_id))
     assert ponteiro["tem_anamnese"] is True
     assert tc.get("/v1/aluno/ficha").json()["pendente"] is False
+    # Pedir de novo depois de respondida = pedir atualização: volta a aparecer.
+    tc.post(f"/v1/alunos/{aluno_id}/ficha/solicitar")
+    assert tc.get("/v1/aluno/ficha").json()["pendente"] is True
     # O personal vê no portal a mesma resposta, marcada como do aluno.
     assert tc.get(f"/v1/alunos/{aluno_id}/anamnese").json()["preenchido_por"] == "ALUNO"
     assert [n for n in notifs if n[0][1] == "FICHA_RESPONDIDA" and n[1].get("aluno_id") == aluno_id]
@@ -119,7 +132,8 @@ def test_sem_perguntas_no_template_nao_cobra_ficha(cliente):
                   {"perguntas": [], "mensagem_boas_vindas": "", "solicitar_email": False,
                    "solicitar_nascimento": False, "solicitar_objetivo": False,
                    "salvo_em": "2026-12-01T00:00:00+00:00"})   # vazio por escolha
-    _lead_vira_aluno(tc)
+    aluno_id = _lead_vira_aluno(tc)
+    tc.post(f"/v1/alunos/{aluno_id}/ficha/solicitar")
     assert tc.get("/v1/aluno/ficha").json()["pendente"] is False
 
 

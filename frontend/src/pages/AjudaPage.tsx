@@ -70,7 +70,7 @@ const FAQ_PORTAL: FaqItem[] = [
   },
   {
     q: 'Como funciona a anamnese (ficha de saúde)?',
-    a: 'Acesse Configurações → aba "Anamnese" para criar ou editar o questionário. Um link público é gerado — envie para o aluno preencher antes do primeiro treino. As respostas ficam na página do aluno.',
+    a: 'Acesse Configurações → aba "Anamnese" para criar ou editar o questionário. A ficha é sob demanda: na página do aluno, card "Questionário de saúde", toque em "Pedir ficha pelo WhatsApp" — ela aparece no app do aluno até ele responder. As respostas ficam na página do aluno, e você pode pedir uma atualização quando quiser.',
   },
   {
     q: 'Como responder relatos de dor ou dúvidas do aluno?',

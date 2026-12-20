@@ -13,7 +13,7 @@ from app.models.anamnese import AnamneseResposta, AnamneseTemplate
 from app.models.aluno import AlunoCreate
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
-from app.services import anamnese_padrao, authz, media_service
+from app.services import anamnese_padrao, authz, ficha_service, media_service
 from app.utils import epoch_ms, new_id, now_iso
 
 router = APIRouter(tags=["anamnese"])
@@ -44,8 +44,18 @@ def save_template(body: AnamneseTemplate, personal_id: str = Depends(get_current
 @router.get("/v1/alunos/{aluno_id}/anamnese")
 def get_anamnese_aluno(aluno_id: str, personal_id: str = Depends(get_current_personal_id)):
     authz.authorize_aluno(personal_id, aluno_id)
-    item = repo.get_item(keys.pk_aluno(aluno_id), keys.SK_ANAMNESE_ALUNO)
-    return repo.clean(item) if item else {}
+    item = repo.clean(repo.get_item(keys.pk_aluno(aluno_id), keys.SK_ANAMNESE_ALUNO)) or {}
+    perfil = repo.get_item(keys.pk_aluno(aluno_id), keys.SK_PROFILE) or {}
+    # O portal mostra "pedido enviado em…" e se ainda está pendente para o aluno.
+    item["ficha_solicitada_em"] = perfil.get("ficha_solicitada_em")
+    return item
+
+
+@router.post("/v1/alunos/{aluno_id}/ficha/solicitar")
+def solicitar_ficha(aluno_id: str, personal_id: str = Depends(get_current_personal_id)):
+    """Pede a ficha de saúde ao aluno: ela passa a aparecer no app dele (sob demanda)."""
+    authz.authorize_aluno(personal_id, aluno_id)
+    return ficha_service.solicitar(aluno_id, personal_id)
 
 
 @router.put("/v1/alunos/{aluno_id}/anamnese")

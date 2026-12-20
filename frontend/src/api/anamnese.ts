@@ -24,6 +24,9 @@ export interface AnamneseResposta {
   respostas: Record<string, unknown>
   preenchido_em?: string
   preenchido_por: string
+  atualizado_em?: string
+  /** Último pedido de ficha feito pelo personal (a ficha só aparece no app depois dele). */
+  ficha_solicitada_em?: string | null
 }
 
 const publicClient = axios.create({ baseURL: import.meta.env.VITE_API_URL })
@@ -35,6 +38,8 @@ export const anamneseApi = {
     api.get<AnamneseTemplate>('/v1/anamnese/template/padrao').then((r) => r.data),
   saveTemplate: (body: AnamneseTemplate) =>
     api.put<AnamneseTemplate>('/v1/anamnese/template', body).then((r) => r.data),
+  solicitarFicha: (alunoId: string) =>
+    api.post<{ ficha_solicitada_em: string }>(`/v1/alunos/${alunoId}/ficha/solicitar`).then((r) => r.data),
   getAlunoAnamnese: (alunoId: string) =>
     api.get<AnamneseResposta | null>(`/v1/alunos/${alunoId}/anamnese`).then((r) => r.data),
   updateAlunoAnamnese: (alunoId: string, body: Partial<AnamneseResposta>) =>

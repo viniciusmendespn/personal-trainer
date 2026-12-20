@@ -697,9 +697,9 @@ Acesse **Configurações** → aba **"Anamnese"** para configurar o questionári
 1. **Contato** — você divulga o seu **link de captação** (menu **Captação**, ou botão "Link de captação" em Alunos). A pessoa deixa só nome, WhatsApp e objetivo, e você recebe um aviso.
 2. **Conversa** — em **Captação**, toque no WhatsApp do lead para conversar e fechar o plano (o lead passa sozinho para "Em contato").
 3. **Converter** — toque em **Converter em aluno**: o aluno é criado com o nome, WhatsApp e objetivo que ele já informou.
-4. **Ficha** — na mesma tela, **Enviar app pelo WhatsApp**. Ao abrir o app, o aluno vê "Preencha sua ficha de saúde" e responde só as perguntas de saúde (e-mail e nascimento apenas se ainda faltarem). Você recebe um aviso quando ele enviar.
+4. **Ficha** — na mesma tela, **Enviar app pelo WhatsApp** com a opção **Pedir a ficha de saúde junto** marcada. Ao abrir o app, a ficha abre para o aluno, que responde só as perguntas de saúde (e-mail e nascimento apenas se ainda faltarem). Você recebe um aviso quando ele enviar.
 
-Aluno que você cadastrou à mão também recebe a ficha no app. Se ele ainda não respondeu, a página do aluno mostra o botão **Pedir pelo WhatsApp**.
+A ficha é **sob demanda**: ela só aparece no app do aluno depois que você pede. Na página do aluno, card **Questionário de saúde**, use **Pedir ficha pelo WhatsApp** — o aluno recebe um aviso no app, a ficha abre sozinha no próximo acesso e fica disponível até ele responder. Depois de respondida, **Pedir atualização ao aluno** faz a ficha voltar para ele revisar.
 
 **Para ver as respostas:** Acesse a página do aluno → aba **"Perfil"**.
 
