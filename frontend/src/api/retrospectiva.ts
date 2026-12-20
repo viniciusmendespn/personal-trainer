@@ -68,12 +68,11 @@ export const retroApi = {
   personal: () => api.get<RetroPersonal>('/v1/retrospectiva').then((r) => r.data),
 }
 
-/** Janela da campanha: 15/12 até 31/01 (em janeiro a retrospectiva é a do ano anterior). */
+/** Janela da campanha, todo ano: 15 a 31 de dezembro. No dia 1º de janeiro o banner some. */
 export function retroNoAr(agora = new Date()): boolean {
-  const m = agora.getMonth() + 1
-  return (m === 12 && agora.getDate() >= 15) || m === 1
+  return agora.getMonth() === 11 && agora.getDate() >= 15
 }
 
 export function retroAno(agora = new Date()): number {
-  return agora.getMonth() === 0 ? agora.getFullYear() - 1 : agora.getFullYear()
+  return agora.getFullYear()
 }

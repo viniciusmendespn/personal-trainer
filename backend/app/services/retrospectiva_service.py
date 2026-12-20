@@ -36,9 +36,9 @@ _PROJ_SESSAO = ["data_hora_inicio", "duracao_segundos", "volume_total", "novos_p
 
 
 def ano_padrao(tz: str | None) -> int:
-    """Em janeiro a retrospectiva ainda é a do ano que acabou (no fuso de quem olha)."""
-    hoje = date.fromisoformat(locale_service.hoje(tz))
-    return hoje.year - 1 if hoje.month == 1 else hoje.year
+    """Sempre o ano corrente, no fuso de quem olha. A campanha roda de 15 a 31/12 (o app
+    esconde o banner fora disso), então nunca é preciso olhar para o ano anterior."""
+    return date.fromisoformat(locale_service.hoje(tz)).year
 
 
 def _norm(s: str | None) -> str:
