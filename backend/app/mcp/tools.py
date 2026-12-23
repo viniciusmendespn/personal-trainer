@@ -225,7 +225,10 @@ def primeiros_passos(_: SemArgs) -> dict:
             ["Se ele topar criar o próprio, use o nome dele (campo `nome_do_personal`; se vier "
              "vazio, pergunte) e peça só o WhatsApp com DDD. Se preferir outro aluno, pergunte o "
              "nome e o WhatsApp desse aluno.",
-             "Confirme nome e telefone e chame `criar_aluno`."] if escreve else
+             # O ChatGPT libera cada tool separadamente: esta pode chegar antes de `criar_aluno`.
+             "Confirme nome e telefone e chame `criar_aluno`. Se essa tool não estiver "
+             f"disponível para você, peça para ele cadastrar em {_link_portal('/alunos')} e, "
+             "quando avisar, busque o `aluno_id` com `listar_alunos`."] if escreve else
             ["Esta conexão é só de leitura, então o cadastro é no portal: peça para ele abrir "
              f"{_link_portal('/alunos')} e criar o aluno com o nome e o WhatsApp dele mesmo. "
              "Para você cadastrar por aqui, ele precisa reconectar liberando a escrita.",

@@ -33,7 +33,10 @@ def test_carteira_vazia_convida_a_criar_o_proprio_treino(env):
     assert r["etapa"] == "SEM_ALUNO"
     assert r["nome_do_personal"] == "Carla Dias"
     assert "seu próprio treino" in r["convite"] and "qual aluno" in r["convite"]
-    assert "`criar_aluno`" in " ".join(r["roteiro"])
+    roteiro = " ".join(r["roteiro"])
+    assert "`criar_aluno`" in roteiro
+    # Cliente que ainda não liberou `criar_aluno` precisa ter saída pelo portal.
+    assert "Se essa tool não estiver" in roteiro and "https://portal.exemplo.test/alunos" in roteiro
 
 
 def test_conexao_so_leitura_nao_e_mandada_gravar(env):
