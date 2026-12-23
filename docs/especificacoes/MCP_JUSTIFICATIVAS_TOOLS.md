@@ -183,6 +183,36 @@ comportamento real é travada por `tests/test_mcp_submissao.py::test_anotacoes_b
 
 ---
 
+## 14. `primeiros_passos`
+
+**Read Only: True**
+> Reads the trainer's name and the first page of their client list to work out which onboarding
+> step they are at, and returns a short tutorial script. It performs no write.
+
+**Destructive: False**
+> Read-only. It changes no state.
+
+**Open World: False**
+> Uses only the authenticated user's own CoachPilot account.
+
+---
+
+## 15. `criar_aluno`
+
+**Read Only: False**
+> This tool writes. It creates one new client record (name, phone, goals, notes) in the
+> authenticated trainer's own account.
+
+**Destructive: False**
+> It only adds a record. It never changes or removes an existing client: if the phone number is
+> already registered, nothing is written and the existing client is returned.
+
+**Open World: True**
+> It creates the record behind a client's own CoachPilot app access, and the client is a separate
+> person. No message is sent to the client by this tool.
+
+---
+
 ## Open World nas três tools de escrita (revisado em 01/10/2026)
 
 O Rescan de 01/10/2026 apontou em `aplicar_programa_treino`: *"marked openWorldHint: false, but

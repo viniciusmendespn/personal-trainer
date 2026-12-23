@@ -38,9 +38,9 @@ def call(name, args=None, tenant=TENANT):
 def test_published_contract_is_preserved_with_visual_enabled(visual_env):
     published = legacy.listar_tools(TENANT)
     descriptors = dispatch("tools/list")["result"]["tools"]
-    assert descriptors[:13] == published
-    assert {d["name"] for d in descriptors[13:]} == set(visual.DEFINICOES)
-    assert all(d["annotations"]["readOnlyHint"] for d in descriptors[13:])
+    assert descriptors[:len(published)] == published
+    assert {d["name"] for d in descriptors[len(published):]} == set(visual.DEFINICOES)
+    assert all(d["annotations"]["readOnlyHint"] for d in descriptors[len(published):])
     with tokens.usando_tenant(TENANT):
         expected = legacy.chamar_tool("exportar_programa_treino", {"aluno_id": A, "incluir_contexto": False}, TENANT)
     assert call("exportar_programa_treino", {"aluno_id": A, "incluir_contexto": False}) == expected

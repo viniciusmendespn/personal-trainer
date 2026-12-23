@@ -194,3 +194,29 @@ def test_carteira_visual_so_traz_a_propria_carteira(carteiras, monkeypatch):
     with usando_tenant(_tenant(PERSONAL_B)):
         r = visual_tools.chamar_tool("consultar_carteira_visual", {}, _tenant(PERSONAL_B))
     assert [a["nome"] for a in r["structuredContent"]["items"]] == ["Rafael"]
+
+
+# ── primeiros passos e cadastro ──────────────────────────────────────────────
+
+def test_primeiros_passos_so_olha_a_propria_carteira(carteiras):
+    sem_alunos = _tenant("personal-c")
+    with usando_tenant(sem_alunos):
+        r = mcp_tools.chamar_tool("primeiros_passos", {}, sem_alunos)["structuredContent"]
+    assert r["etapa"] == "SEM_ALUNO"
+    with usando_tenant(_tenant(PERSONAL_B)):
+        r = mcp_tools.chamar_tool("primeiros_passos", {}, _tenant(PERSONAL_B))["structuredContent"]
+    assert [a["nome"] for a in r["alunos"]] == ["Rafael"]
+
+
+def test_criar_aluno_so_grava_no_personal_do_token(carteiras, monkeypatch):
+    """`personal_id` no argumento é ignorado, e telefone usado na carteira de A não vaza para B."""
+    monkeypatch.setattr(mcp_tools.notif_service, "_disparar_push_personal", lambda *a, **k: None)
+    args = {"nome": "Novo", "telefone": "11988887777", "personal_id": PERSONAL_A}
+    ids = {}
+    for p in (PERSONAL_A, PERSONAL_B):
+        with usando_tenant(_tenant(p)):
+            r = mcp_tools.chamar_tool("criar_aluno", args, _tenant(p))["structuredContent"]
+        assert r["status"] == "criado"
+        ids[p] = r["aluno_id"]
+    de_a = {a["aluno_id"] for a in carteiras.query_pk(keys.pk_personal(PERSONAL_A), "ALUNO#")}
+    assert ids[PERSONAL_A] in de_a and ids[PERSONAL_B] not in de_a

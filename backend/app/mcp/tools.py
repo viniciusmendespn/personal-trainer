@@ -10,6 +10,7 @@ leitura ou escrita, mesmo quando "só poderia" ter vindo de um `listar_alunos` a
 """
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -24,9 +25,12 @@ from app.mcp.tokens import (
     Tenant,
     tenant_atual,
 )
+from app.config import settings
+from app.models.aluno import AlunoCreate
 from app.models.treino_export import ProgramaTreinoFile
 from app.repositories import dynamo_repo as repo
 from app.repositories import keys
+from app.routers.alunos import criar_aluno_core
 from app.services import (
     authz,
     biblioteca_service,
@@ -45,6 +49,10 @@ INSTRUCOES_SERVIDOR = (
     "Você está conectado ao CoachPilot, o sistema de gestão de um personal trainer. "
     "Quem decide a prescrição é o personal — seu papel é analisar os dados, propor e, "
     "quando ele pedir, aplicar. "
+    "COMEÇO: se o personal acabou de conectar, cumprimentar sem pedido específico, perguntar "
+    "como funciona ou ainda não tiver aluno, chame `primeiros_passos` e conduza o tutorial: "
+    "convide-o a criar o próprio treino, cadastrando a si mesmo como primeiro aluno, ou a "
+    "escolher outro aluno. "
     "Antes de montar ou alterar qualquer treino, chame `guia_de_prescricao`: ele traz as "
     "regras de prescrição, o formato exato do programa campo a campo, com exemplo, e a "
     "biblioteca de exercícios deste personal. Sem ele você erra o formato. "
@@ -156,6 +164,97 @@ def guia_de_prescricao(a: GuiaArgs) -> str:
     return montar_treino_texto(topico=a.topico, com_biblioteca=a.incluir_biblioteca)
 
 
+class SemArgs(BaseModel):
+    pass
+
+
+def _link_portal(caminho: str) -> str:
+    return f"{(settings.frontend_url or 'https://coachpilot.com.br').rstrip('/')}{caminho}"
+
+
+def convite_primeiro_aluno() -> str:
+    """Vai no resultado das leituras de carteira vazia: nem todo cliente mostra as
+    `instructions` ao modelo, mas todos mostram o resultado da tool."""
+    return ("Este personal ainda não tem nenhum aluno. Não encerre dizendo só que a carteira "
+            "está vazia: chame `primeiros_passos` e convide-o a criar o primeiro treino com "
+            "você, começando pelo dele mesmo. Se essa tool não estiver disponível, oriente-o "
+            f"a cadastrar o primeiro aluno em {_link_portal('/alunos')}.")
+
+
+@tool(nome="primeiros_passos", titulo="Primeiros passos", args=SemArgs,
+      descricao="Tutorial guiado para quem está começando: diz em que etapa o personal está "
+                "(sem aluno, aluno sem treino ou pronto) e traz o roteiro para criar juntos o "
+                "primeiro aluno e o primeiro treino e ver o resultado no portal e no app do "
+                "aluno. Use quando ele acabou de conectar, perguntar como funciona ou não "
+                "tiver alunos. Não altera nada.")
+def primeiros_passos(_: SemArgs) -> dict:
+    t = tenant_atual()
+    pk = keys.pk_personal(t.personal_id)
+    nome = (repo.get_item(pk, keys.SK_PROFILE) or {}).get("nome")
+    # Basta uma página: o tutorial é para carteira vazia ou quase vazia.
+    alunos, _cursor = repo.query_pk_page(pk, "ALUNO#", 20)
+    com_treino = [a for a in alunos if a.get("vigencias") or a.get("ultimo_treino_em")]
+    escreve = t.pode(SCOPE_TREINOS_WRITE)
+
+    ver_resultado = [
+        "Mostre o link da ficha no portal (`ver_no_portal`, devolvido por `criar_aluno`, ou "
+        f"{_link_portal('/alunos/')}<aluno_id>) e peça para ele abrir a aba Treinos e conferir "
+        "o treino que vocês montaram.",
+        "Na mesma ficha, no quadro \"Link do app do aluno\", ele copia o link e abre no "
+        "celular: é exatamente o que o aluno vê. Sugira iniciar o treino e registrar uma série.",
+        "Depois que ele registrar, ofereça ler a execução com `historico_sessoes`, para ele ver "
+        "o ciclo completo, e então cadastrar o primeiro aluno de verdade.",
+    ]
+    montar = [
+        "Chame `guia_de_prescricao` e `detalhar_aluno`; pergunte só o que faltar: objetivo, dias "
+        "por semana, onde treina e equipamentos, dores ou restrições.",
+        "Proponha um treino curto e simples na conversa e ajuste com ele.",
+        ("Depois do sim dele, confira com `validar_programa_treino` e grave com "
+         "`aplicar_programa_treino`." if escreve else
+         "Esta conexão é só de leitura: entregue o programa em JSON, como explica o guia, para "
+         "ele importar no portal (Aluno → Treinos → Atualizar com IA)."),
+    ]
+
+    if not alunos:
+        etapa = "SEM_ALUNO"
+        convite = ("Vamos criar o seu próprio treino para você entender como tudo funciona? "
+                   "Eu cadastro você como primeiro aluno, montamos o treino juntos e você vê o "
+                   "resultado no portal e no app do aluno. Se preferir, me diga qual aluno quer "
+                   "cadastrar.")
+        cadastrar = (
+            ["Se ele topar criar o próprio, use o nome dele (campo `nome_do_personal`; se vier "
+             "vazio, pergunte) e peça só o WhatsApp com DDD. Se preferir outro aluno, pergunte o "
+             "nome e o WhatsApp desse aluno.",
+             "Confirme nome e telefone e chame `criar_aluno`."] if escreve else
+            ["Esta conexão é só de leitura, então o cadastro é no portal: peça para ele abrir "
+             f"{_link_portal('/alunos')} e criar o aluno com o nome e o WhatsApp dele mesmo. "
+             "Para você cadastrar por aqui, ele precisa reconectar liberando a escrita.",
+             "Quando ele avisar que criou, busque o `aluno_id` com `listar_alunos`."])
+        roteiro = cadastrar + montar + ver_resultado
+    elif not com_treino:
+        etapa = "ALUNO_SEM_TREINO"
+        convite = "Você já tem aluno cadastrado. Vamos montar o primeiro treino juntos?"
+        roteiro = ["Pergunte para qual dos alunos em `alunos` ele quer montar o treino; se houver "
+                   "só um, confirme esse."] + montar + ver_resultado
+    else:
+        etapa = "PRONTO"
+        convite = ("Você já tem alunos com treino. Posso mostrar quem precisa de atenção, ajustar "
+                   "um treino ou cadastrar um novo aluno.")
+        roteiro = ["Não faça o tutorial inteiro, a menos que ele peça. Para um panorama, use "
+                   "`resumo_carteira`."]
+
+    return {
+        "etapa": etapa,
+        "nome_do_personal": nome,
+        "convite": convite,
+        "roteiro": roteiro,
+        "alunos": [{"aluno_id": a.get("aluno_id"), "nome": a.get("nome")}
+                   for a in alunos] if etapa == "ALUNO_SEM_TREINO" else [],
+        "como_conduzir": "Um passo por vez, em mensagens curtas, esperando a resposta dele. Não "
+                         "cite nomes de tools nem despeje o roteiro. Nunca grave sem o sim dele.",
+    }
+
+
 class ListarAlunosArgs(BaseModel):
     status: str | None = Field(None, description="Filtra por ATIVO ou INATIVO")
     busca: str | None = Field(None, description="Filtro por parte do nome, sem acento/caixa")
@@ -192,7 +291,10 @@ def listar_alunos(a: ListarAlunosArgs) -> dict:
             })
         if len(out) >= limite or not cursor:
             break
-    return {"items": out, "next_cursor": cursor}
+    saida = {"items": out, "next_cursor": cursor}
+    if not (out or cursor or a.cursor or alvo or a.status):
+        saida["primeiro_acesso"] = convite_primeiro_aluno()
+    return saida
 
 
 class AlunoArgs(BaseModel):
@@ -305,10 +407,6 @@ def evolucao_exercicio(a: EvolucaoArgs) -> dict:
                    "`exportar_programa_treino`")
 
 
-class SemArgs(BaseModel):
-    pass
-
-
 @tool(nome="resumo_carteira", titulo="Resumo da carteira", args=SemArgs,
       descricao="Panorama de toda a carteira: quantos alunos ativos, quem está sem treino "
                 "vigente, quem está parado há dias e quem tem mensalidade em atraso. "
@@ -343,13 +441,16 @@ def resumo_carteira(_: SemArgs) -> dict:
                 "detalhe": pend.get("detalhe"),
             })
 
-    return {
+    saida = {
         "hoje": hoje,
         "total_alunos": len(ponteiros),
         "alunos_ativos": ativos,
         "pendencias": {tipo: {"quantidade": len(lista), "alunos": lista}
                        for tipo, lista in por_tipo.items()},
     }
+    if not ponteiros:
+        saida["primeiro_acesso"] = convite_primeiro_aluno()
+    return saida
 
 
 class AgendaArgs(BaseModel):
@@ -462,6 +563,88 @@ def _relatorio(programa, erros, avisos) -> dict:
 # ---------------------------------------------------------------------------
 # Escrita
 # ---------------------------------------------------------------------------
+
+class CriarAlunoArgs(BaseModel):
+    nome: str = Field(..., description="Nome do aluno. No tutorial, o nome do próprio personal")
+    telefone: str = Field(
+        ..., description="WhatsApp com DDD, informado pelo personal nesta conversa. Número do "
+                         "Brasil pode vir sem o 55; de outro país, comece com + e o código do "
+                         "país. Nunca invente: se não souber, pergunte")
+    objetivos: list[str] = Field(
+        default_factory=list, description='Ex.: ["Hipertrofia"], ["Emagrecimento"]')
+    observacoes: str | None = Field(
+        None, description="Anotações do personal: dores, restrições, equipamentos, dias por semana")
+
+
+def _telefone_e164(bruto: str) -> str:
+    """Dígitos com código do país, sem '+', como o portal grava (`AlunoCreate.telefone`)."""
+    bruto = bruto.strip()
+    digitos = re.sub(r"\D", "", bruto)
+    if not bruto.startswith("+") and len(digitos) in (10, 11):
+        digitos = "55" + digitos
+    # Brasil: DDD sem zero + celular (9 dígitos, começando em 9) ou fixo (8).
+    valido = (re.fullmatch(r"55[1-9]{2}(9\d{8}|[2-8]\d{7})", digitos) if digitos.startswith("55")
+              else bruto.startswith("+") and 8 <= len(digitos) <= 15)
+    if not valido:
+        raise ToolErro("telefone inválido; peça ao personal o WhatsApp com DDD, por exemplo "
+                       "(11) 98888-7777. Número de outro país começa com + e o código do país")
+    return digitos
+
+
+@tool(nome="criar_aluno", titulo="Cadastrar aluno", args=CriarAlunoArgs,
+      escopo=SCOPE_TREINOS_WRITE, somente_leitura=False,
+      descricao="Cadastra UM aluno novo na carteira do personal, com nome e WhatsApp, e devolve "
+                "o `aluno_id` para montar o treino e o link da ficha no portal. Só chame depois "
+                "que o personal confirmar nome e telefone. Não envia mensagem ao aluno e conta "
+                "no limite de alunos do plano. Telefone já cadastrado não duplica: a resposta "
+                "traz o aluno existente.")
+def criar_aluno(a: CriarAlunoArgs) -> dict:
+    t = tenant_atual()
+    nome = a.nome.strip()
+    if not nome:
+        raise ToolErro("informe o nome do aluno")
+    telefone = _telefone_e164(a.telefone)
+
+    try:
+        aluno = criar_aluno_core(t.personal_id, AlunoCreate(
+            nome=nome, telefone=telefone, observacoes=a.observacoes,
+            objetivos=[o.strip() for o in a.objetivos if o.strip()],
+        ), buscar_foto=False)
+    except HTTPException as exc:
+        detalhe = exc.detail if isinstance(exc.detail, dict) else {}
+        # A reserva do telefone é a idempotência: replay do LLM cai aqui, sem duplicar.
+        existente = detalhe.get("aluno_existente")
+        if detalhe.get("code") == "PHONE_ALREADY_REGISTERED" and existente:
+            return {"status": "ja_existe", "aluno_id": existente["aluno_id"],
+                    "nome": existente["nome"], "ativo": existente["status"] == "ATIVO",
+                    "ver_no_portal": _link_portal(f"/alunos/{existente['aluno_id']}"),
+                    "mensagem": "já existe um aluno com este telefone; nada foi criado. Se o nome "
+                                "for outro, confirme com o personal antes de seguir"}
+        if detalhe.get("code") == "PLAN_ALUNO_LIMIT_EXCEEDED":
+            raise ToolErro(
+                f"o plano atual permite {detalhe.get('limit')} alunos ativos e já há "
+                f"{detalhe.get('current')}; nada foi criado. O personal pode desativar um aluno "
+                "ou mudar de plano no portal") from exc
+        raise
+
+    mcp_service.registrar_auditoria(
+        t.personal_id, tool="criar_aluno", client_name=t.client_name, jti=t.jti,
+        resumo="aluno cadastrado", alvo=aluno.aluno_id,
+    )
+    notif_service.criar(
+        t.personal_id, "MCP_ESCRITA", f"{nome} foi cadastrado como aluno",
+        f"Cadastro feito por {t.client_name}.", aluno_id=aluno.aluno_id,
+    )
+    return {
+        "status": "criado",
+        "aluno_id": aluno.aluno_id,
+        "nome": nome,
+        "ver_no_portal": _link_portal(f"/alunos/{aluno.aluno_id}"),
+        "proximo_passo": "mostre o link e siga para o treino: `guia_de_prescricao`, combine a "
+                         "proposta com o personal e grave com `aplicar_programa_treino`. O link "
+                         "do app do aluno fica nessa mesma ficha do portal",
+    }
+
 
 class AplicarProgramaArgs(BaseModel):
     aluno_id: str = Field(..., description="Id do aluno")

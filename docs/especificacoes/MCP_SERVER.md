@@ -107,11 +107,22 @@ máximo 15 min.
 Escopos: `read` (tudo de leitura, inclusive anamnese e avaliações) e `treinos:write`. Uma conexão
 só-leitura nem enxerga as tools de escrita em `tools/list`.
 
-Leitura: `guia_de_prescricao`, `listar_alunos`, `detalhar_aluno`, `exportar_programa_treino`,
+Leitura: `guia_de_prescricao`, `primeiros_passos`, `listar_alunos`, `detalhar_aluno`, `exportar_programa_treino`,
 `listar_biblioteca_exercicios`, `historico_sessoes`, `evolucao_exercicio`, `resumo_carteira`,
 `agenda_periodo`, `validar_programa_treino`.
 
-Escrita: `aplicar_programa_treino`, `atualizar_treino`, `desfazer_alteracao_treino`.
+Escrita: `criar_aluno`, `aplicar_programa_treino`, `atualizar_treino`, `desfazer_alteracao_treino`.
+
+**Primeiro acesso** (2026-12-22): muitos personais conectavam e nunca criavam o primeiro aluno.
+`primeiros_passos` devolve a etapa (`SEM_ALUNO`, `ALUNO_SEM_TREINO`, `PRONTO`), o convite (criar o
+treino do próprio personal, ou escolher um aluno) e o roteiro até ver o treino no portal e no app
+do aluno. As `instructions` apontam para ela e, como nem todo cliente as mostra ao modelo,
+`listar_alunos`, `resumo_carteira` e `abrir_coachpilot` também convidam quando a carteira está vazia.
+
+`criar_aluno` cadastra um por vez, pelo mesmo `criar_aluno_core` do portal (limite do plano e
+telefone único, que serve de idempotência). Não busca foto do WhatsApp (esta Lambda não tem S3; o
+portal sincroniza depois) e **não devolve o link do app do aluno**: ele é uma credencial
+permanente, então o personal o copia na ficha do portal.
 
 `aplicar_programa_treino` é substituição total (mesmo caminho de `POST /importar`), então:
 snapshot antes de escrever, `resumo_da_mudanca` obrigatório, dedup por hash do payload em 60 s,

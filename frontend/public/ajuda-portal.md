@@ -49,15 +49,17 @@ Para **Claude** ou **Gemini**, em **Configurações → Conexões** você encont
 
 Para o **Muse**, o assistente da Meta: em **Configurações → Conexões**, toque em **Copiar instrução e abrir o Muse**, cole o texto na conversa, envie e toque em **Conectar**. Se ele pedir o "ID do cliente", digite `muse`. Depois você pode combinar uma rotina, por exemplo: *"toda sexta, às 17h, me avise quais treinos vencem nos próximos 10 dias"*.
 
+**Primeira vez? Faça o tutorial na conversa.** Depois de conectar, escreva *"vamos começar"*. A IA convida você a criar o **seu próprio treino**: cadastra você como primeiro aluno (nome e WhatsApp), monta o treino junto com você e mostra onde ver o resultado no portal e no app do aluno. Se preferir, diga qual aluno quer cadastrar.
+
 Como funciona a autorização:
 
 - Ao conectar, o aplicativo abre o CoachPilot no navegador e você **autoriza com a sua conta** — nenhuma senha é compartilhada com a IA.
-- Você escolhe o que liberar: **só leitura** (ver alunos, treinos, avaliações, anamneses, sessões e agenda) ou **leitura e escrita de treino**.
+- Você escolhe o que liberar: **só leitura** (ver alunos, treinos, avaliações, anamneses, sessões e agenda) ou **leitura e escrita** (cadastrar alunos e criar ou alterar treinos).
 - A conexão só alcança **os seus alunos**. Nunca os de outro personal.
 
 Segurança e reversibilidade:
 
-- Toda vez que a IA altera um treino, você **recebe uma notificação** dizendo o que mudou.
+- Toda vez que a IA cadastra um aluno ou troca o programa de treino, você **recebe uma notificação** dizendo o que mudou.
 - Basta pedir **"desfaz"** no próprio chat para o programa voltar como estava (até 7 dias).
 - A IA **não apaga alunos**, não mexe em cobranças e não altera o seu plano.
 - Para cortar o acesso, use **Revogar** em Configurações → Conexões. Vale imediatamente.

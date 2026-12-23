@@ -118,15 +118,17 @@ def _persistir_aluno(personal_id: str, aluno: Aluno) -> None:
                          add={keys.normalize_objetivo(obj): 1})
 
 
-def criar_aluno_core(personal_id: str, body: AlunoCreate) -> Aluno:
+def criar_aluno_core(personal_id: str, body: AlunoCreate, *, buscar_foto: bool = True) -> Aluno:
     """Cria um aluno ATIVO (limite do plano + foto do WhatsApp + telefone único + persistência).
-    Reutilizado pela criação avulsa e pela conversão de lead (lead_service → captação)."""
+    Reutilizado pela criação avulsa, pela conversão de lead (lead_service → captação) e pela
+    tool `criar_aluno` do MCP — que passa `buscar_foto=False`: aquela Lambda não tem acesso ao
+    S3, e o portal sincroniza a foto depois (`sync-foto`)."""
     assinatura_service.verificar_limite_alunos(personal_id)
     aluno_id = new_id()
     now = now_iso()
     aluno = Aluno(aluno_id=aluno_id, personal_id=personal_id, status=AlunoStatus.ATIVO,
                   created_at=now, updated_at=now, **body.model_dump())
-    if body.telefone:
+    if body.telefone and buscar_foto:
         aluno.foto_s3_key = media_service.buscar_foto_perfil_whatsapp(personal_id, aluno_id, body.telefone)
         if aluno.foto_s3_key:
             aluno.foto_url = media_service.gerar_presigned_view_url(aluno.foto_s3_key)

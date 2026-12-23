@@ -113,6 +113,9 @@ def chamar_tool(nome, argumentos, tenant):
                 hoje=locale_service.hoje(locale_service.tz_do_personal(tenant.personal_id))) + " Consulta visual somente leitura."
         if resumo.tela == "carteira":
             texto += " " + "; ".join(f"{a['nome']} (aluno_id={a['aluno_id']})" for a in dados["items"])
+            if not dados["items"] and not dados.get("next_cursor") and not (
+                    args.busca or args.status or args.filtro or args.cursor):
+                texto += " " + legacy.convite_primeiro_aluno()
             if dados.get("next_cursor"):
                 texto += " Busca parcial; continue com consultar_carteira_visual e o cursor disponibilizado."
         return {"content": [{"type": "text", "text": texto}],

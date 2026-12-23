@@ -1,7 +1,8 @@
 """O contrato publicado no ChatGPT não muda sem querer.
 
 `fixtures/mcp_contrato_publicado.json` foi gravado de produção em 01/10/2026: as 13 tools
-publicadas + as 3 consultas visuais, `instructions`, prompts e resources. Mudar qualquer
+publicadas + as 3 consultas visuais, `instructions`, prompts e resources. Em 22/12/2026 entraram,
+de propósito, `primeiros_passos` e `criar_aluno` (+ o trecho COMEÇO das `instructions`). Mudar qualquer
 coisa aqui (nome, schema, descrição, anotação) exige Rescan/nova revisão do app no ChatGPT —
 só atualize o fixture de propósito, junto com essa decisão.
 """

@@ -40,7 +40,7 @@ SCOPES_ANUNCIADOS = SCOPES_SUPORTADOS + SCOPES_IDENTIDADE
 # Texto mostrado ao personal na tela de consentimento do portal.
 SCOPE_LABELS = {
     SCOPE_READ: "Ver seus alunos, treinos, avaliações, anamneses, sessões e agenda",
-    SCOPE_TREINOS_WRITE: "Criar e alterar os treinos dos seus alunos",
+    SCOPE_TREINOS_WRITE: "Cadastrar alunos e criar ou alterar os treinos deles",
 }
 
 
