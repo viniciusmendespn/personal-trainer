@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fmtSerieExecutada, repsSugeridas } from './serie'
+import { fmtSerieExecutada, parseReps, repsSugeridas, sanitizeReps } from './serie'
 
 const FORCA = { tipo: 'FORCA' } as const
 const PERF = { tipo: 'PERFORMANCE' } as const
@@ -76,4 +76,15 @@ describe('repsSugeridas', () => {
   it('não sugere resultado em PERFORMANCE', () => {
     expect(repsSugeridas('5', 'PERFORMANCE')).toBe('')
   })
+})
+
+describe('meia repetição', () => {
+  it.each([['8,5', 8.5], ['8.5', 8.5], ['12', 12], ['8,', 8], ['8,5,5', 8.55], ['8,5 reps', 8.5]])(
+    '%s digitado grava %s', (entrada, esperado) => expect(parseReps(sanitizeReps(entrada))).toBe(esperado),
+  )
+  it('mantém o separador enquanto o aluno digita', () => {
+    expect(sanitizeReps('8,')).toBe('8,')
+    expect(sanitizeReps('8.')).toBe('8.')
+  })
+  it.each(['', ',', '.'])('sem número não grava: "%s"', (v) => expect(parseReps(v)).toBeNull())
 })

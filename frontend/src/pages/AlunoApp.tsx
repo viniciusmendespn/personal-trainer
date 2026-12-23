@@ -14,7 +14,7 @@ import { AlunoSessaoDetalheCard } from '../components/historico/SessaoDetalheCar
 import { AlunoTreinoDoDiaModal } from '../components/historico/TreinoDoDiaModal'
 import { RecordesList } from '../components/evolucao/RecordesList'
 import { VolumeGruposChart, LegendaGrafico } from '../components/evolucao/VolumeGruposChart'
-import { repsSugeridas } from '../utils/serie'
+import { parseReps, repsSugeridas, sanitizeReps } from '../utils/serie'
 import { alunoClient } from '../api/alunoClient'
 import { FichaSaudeBanner } from '../components/aluno/FichaSaude'
 import { FeedGlobalTab } from '../components/feed/FeedGlobalTab'
@@ -1797,12 +1797,12 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
           ex.exercicio_id, variante?.nome,
         )
       }
-      if (rows.some((r) => !r.reps)) {
+      if (rows.some((r) => parseReps(r.reps) == null)) {
         throw new Error(tipo === 'PERFORMANCE' ? 'Preencha a métrica de todas as séries.' : 'Preencha as repetições de todas as séries.')
       }
       const series = rows.map((r) => ({
         carga: mostraCarga ? (normalizeCargaOut(r.carga) || undefined) : undefined,
-        reps: Number(r.reps),
+        reps: parseReps(r.reps)!,
         aquecimento: r.aquecimento || undefined,
       }))
       return alunoApi.registrar(series, ex.exercicio_id, variante?.nome, pse)
@@ -1827,7 +1827,7 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
   // Aquecimento e blocos pontuáveis (metcon/WOD) registram direto — sem PSE.
   function handleRegistrar() {
     if (pontuavel || ex.aquecimento) { save.mutate(undefined); return }
-    if (rows.some((r) => !r.reps)) {
+    if (rows.some((r) => parseReps(r.reps) == null)) {
       show(tipo === 'PERFORMANCE' ? 'Preencha a métrica de todas as séries.' : 'Preencha as repetições de todas as séries.', 'error')
       return
     }
@@ -2051,7 +2051,7 @@ function ExercicioCard({ ex, bloco, sessaoId, onVerFeed, onAbrirCronometro }: {
                   placeholder={r.repsHint || '0'}
                   value={r.reps}
                   onFocus={(e) => e.target.select()}
-                  onChange={(e) => upd(i, 'reps', e.target.value.replace(/[^\d.]/g, ''))}
+                  onChange={(e) => upd(i, 'reps', sanitizeReps(e.target.value))}
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-text-muted pointer-events-none">
                   {tipo === 'PERFORMANCE' ? (ex.unidade_reps || 'métrica') : (ex.unidade_reps ?? 'reps')}

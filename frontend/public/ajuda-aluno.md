@@ -91,7 +91,7 @@ O PDF traz séries, repetições, cargas, descansos e observações, com espaço
 
    **Força (halteres, barras, máquinas):**
    - **Carga** (ex: kg ou lb) — quanto você levantou
-   - **Repetições** — já vêm preenchidas com o que seu personal prescreveu; corrija se fez diferente. Quando ele prescreve uma faixa (ex.: 8-12), vem o menor número. Em prescrições como "até a falha", o campo vem em branco
+   - **Repetições** — já vêm preenchidas com o que seu personal prescreveu; corrija se fez diferente. Quando ele prescreve uma faixa (ex.: 8-12), vem o menor número. Em prescrições como "até a falha", o campo vem em branco. Meia repetição também vale: digite 8,5 ou 8.5
 
    **Performance (cardio, tempo, distância, peso corporal, voltas…):**
    - **Um único valor por série** na unidade definida pelo seu personal (ex.: minutos, km, voltas, reps)

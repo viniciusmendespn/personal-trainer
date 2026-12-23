@@ -45,3 +45,18 @@ export function repsSugeridas(reps: string | number | null | undefined, tipo: Ti
   const n = m[2] ? Math.min(Number(m[1]), Number(m[2])) : Number(m[1])
   return n > 0 ? String(n) : ''
 }
+
+/** Filtra o que o aluno digita em reps: dígitos e um único separador decimal, vírgula OU ponto
+ * (meia repetição: "8,5"). Descartar a vírgula transformava 8,5 em 85. */
+export function sanitizeReps(v: string): string {
+  const limpo = v.replace(/[^\d.,]/g, '')
+  const sep = limpo.search(/[.,]/)
+  return sep === -1 ? limpo : limpo.slice(0, sep + 1) + limpo.slice(sep + 1).replace(/[.,]/g, '')
+}
+
+/** Texto do campo de reps → número a gravar; null quando não há número ("" ou só o separador). */
+export function parseReps(v: string): number | null {
+  if (!/\d/.test(v)) return null
+  const n = Number(v.replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
